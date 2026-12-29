@@ -6,27 +6,27 @@ from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
-from app.database import Base, engine, get_db
-from app import schemas, crud, models
+from .database import Base, engine, get_db
+from . import schemas, crud, models
 
 
-# Create database tables when application starts
+# Database startup
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     Base.metadata.create_all(bind=engine)
     yield
 
 
-# Initialize FastAPI application
+# FastAPI application
 app = FastAPI(
     title="Student Management System API",
-    description="Backend API for managing student records",
+    description="REST API for managing student records",
     version="1.0.0",
     lifespan=lifespan
 )
 
 
-# CORS Configuration
+# CORS configuration
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -36,7 +36,7 @@ app.add_middleware(
 )
 
 
-# Home Route
+# Home endpoint
 @app.get("/")
 def home():
     return {
@@ -46,7 +46,7 @@ def home():
     }
 
 
-# Health Check
+# Health endpoint
 @app.get("/health")
 def health_check():
     return {
@@ -55,7 +55,7 @@ def health_check():
     }
 
 
-# Add New Student
+# Create student
 @app.post(
     "/students",
     response_model=schemas.StudentResponse,
@@ -67,6 +67,7 @@ def create_student(
 ):
     try:
         return crud.create_student(db, student)
+
     except IntegrityError:
         db.rollback()
         raise HTTPException(
@@ -75,7 +76,7 @@ def create_student(
         )
 
 
-# Get All Students
+# Get all students with optional search
 @app.get(
     "/students",
     response_model=list[schemas.StudentResponse]
@@ -87,14 +88,14 @@ def read_students(
     db: Session = Depends(get_db)
 ):
     return crud.get_students(
-        db,
+        db=db,
         skip=skip,
         limit=limit,
         search=search
     )
 
 
-# Get Student by ID
+# Get student by ID
 @app.get(
     "/students/{student_id}",
     response_model=schemas.StudentResponse
@@ -114,7 +115,7 @@ def read_student(
     return student
 
 
-# Update Student
+# Update student
 @app.put(
     "/students/{student_id}",
     response_model=schemas.StudentResponse
@@ -147,9 +148,9 @@ def update_student(
         )
 
 
-# Delete Student
+# Delete student
 @app.delete("/students/{student_id}")
-def remove_student(
+def delete_student(
     student_id: int,
     db: Session = Depends(get_db)
 ):
@@ -167,13 +168,11 @@ def remove_student(
     }
 
 
-# Student Statistics
+# Student statistics
 @app.get("/stats")
 def student_statistics(
     db: Session = Depends(get_db)
 ):
-    total_students = crud.get_student_count(db)
-
     return {
-        "total_students": total_students
+        "total_students": crud.get_student_count(db)
     }
