@@ -1,0 +1,1913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#eaf6ff">
+<meta name="description" content="Student Hub smart campus student management dashboard connected to a live FastAPI backend.">
+<title>STUDENT HUB | Premium Smart Campus</title>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}
+</script>
+
+<style>
+:root{
+--primary:#0c9b6b;
+--primary2:#25c58a;
+--gold:#d8b66a;
+--text:#183c30;
+--muted:#779087;
+--surface:rgba(249,255,251,.86);
+--surface-strong:rgba(255,255,255,.97);
+--border:rgba(255,255,255,.78);
+--line:rgba(30,90,65,.12);
+--shadow:0 18px 55px rgba(12,65,43,.13);
+--shadow-hover:0 24px 65px rgba(12,65,43,.20);
+--radius:23px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%;font-family:Inter,"Segoe UI",Arial,sans-serif}
+body{color:var(--text);background:transparent;overflow-x:hidden;isolation:isolate}
+body.dark{
+--text:#e6f7ed;
+--muted:#a0b9ad;
+--surface:rgba(9,30,23,.89);
+--surface-strong:rgba(12,38,29,.97);
+--border:rgba(178,224,195,.12);
+--line:rgba(205,239,215,.10);
+--shadow:0 18px 55px rgba(0,0,0,.32);
+--shadow-hover:0 24px 65px rgba(0,0,0,.45)
+}
+button,input,select,textarea{font:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+#campus{position:fixed;inset:0;width:100%;height:100%;z-index:0;overflow:hidden;pointer-events:none}
+#campus canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.scene-tint{position:fixed;inset:0;z-index:1;pointer-events:none;background:rgba(232,245,232,.48)}
+body.dark .scene-tint{background:rgba(4,19,13,.76)}
+.app{position:relative;z-index:2;min-height:100vh;display:flex}
+
+/* PREMIUM ROBOT MASCOT */
+.robot{
+width:53px;height:53px;flex-shrink:0;position:relative;
+display:grid;place-items:center;border-radius:19px;
+background:linear-gradient(145deg,#eafff2,#b8e9d0);
+border:1px solid rgba(255,255,255,.85);
+box-shadow:0 9px 28px rgba(25,190,120,.27),inset 0 2px 5px #fff;
+animation:robotFloat 3s ease-in-out infinite;
+}
+.robot:before{
+content:"";position:absolute;width:5px;height:10px;
+background:#8abfa5;border-radius:5px;top:-8px;left:50%;
+transform:translateX(-50%);
+}
+.robot:after{
+content:"";position:absolute;width:10px;height:10px;
+border-radius:50%;background:#e9c76b;top:-14px;left:calc(50% - 5px);
+box-shadow:0 0 12px #f7d77b;
+animation:antennaGlow 1.8s infinite;
+}
+.robot-face{
+width:36px;height:30px;border:2px solid #fff;
+border-radius:12px;background:linear-gradient(145deg,#dff7ff,#a7dce7);
+display:flex;align-items:center;justify-content:center;
+gap:9px;position:relative;
+box-shadow:inset 0 -3px 7px rgba(22,94,113,.12);
+}
+.robot-face:before{
+content:"";position:absolute;width:5px;height:9px;
+border-radius:5px;background:#7cb5c0;left:-7px;top:9px;
+}
+.robot-face:after{
+content:"";position:absolute;width:5px;height:9px;
+border-radius:5px;background:#7cb5c0;right:-7px;top:9px;
+}
+.eye{
+width:6px;height:8px;border-radius:5px;
+background:#173e63;display:block;
+animation:robotBlink 4s infinite;
+box-shadow:0 0 5px rgba(26,80,130,.25);
+}
+.robot-mouth{
+position:absolute;width:9px;height:4px;
+border-bottom:2px solid #348c9b;
+border-radius:0 0 10px 10px;bottom:4px;
+}
+.robot-cheek{
+position:absolute;width:5px;height:4px;
+border-radius:50%;background:#ed9b9b;bottom:8px;
+}
+.robot-cheek.left{left:4px}
+.robot-cheek.right{right:4px}
+@keyframes robotFloat{
+0%,100%{transform:translateY(0) rotate(0)}
+50%{transform:translateY(-4px) rotate(1deg)}
+}
+@keyframes robotBlink{
+0%,43%,47%,100%{transform:scaleY(1)}
+45%{transform:scaleY(.12)}
+}
+@keyframes antennaGlow{
+0%,100%{box-shadow:0 0 7px #f7d77b}
+50%{box-shadow:0 0 18px #ffdb72,0 0 25px #e8bd59}
+}
+.robot-avatar{
+width:43px;height:43px;border-radius:15px;
+background:linear-gradient(145deg,#dff8e8,#a9dfc2);
+display:grid;place-items:center;flex-shrink:0;
+border:1px solid rgba(255,255,255,.8);
+box-shadow:0 5px 18px rgba(28,160,99,.18);
+animation:robotFloat 3.5s ease-in-out infinite;
+}
+.robot-avatar .robot-face{transform:scale(.76)}
+.robot-avatar .robot-face:before,
+.robot-avatar .robot-face:after{display:none}
+.profile-big .robot{width:65px;height:65px}
+.profile-big .robot-face{transform:scale(1.12)}
+
+/* SIDEBAR */
+.sidebar{
+width:255px;min-height:100vh;padding:25px 17px;
+background:
+radial-gradient(circle at 15% 0%,rgba(31,174,113,.27),transparent 35%),
+radial-gradient(circle at 100% 80%,rgba(190,157,79,.12),transparent 35%),
+linear-gradient(155deg,#102f24,#071b14 85%);
+color:white;position:fixed;inset:0 auto 0 0;z-index:10;
+display:flex;flex-direction:column;transition:.28s;overflow-y:auto;
+border-right:1px solid rgba(214,184,112,.25);
+box-shadow:14px 0 50px rgba(5,31,20,.28)
+}
+.brand{display:flex;align-items:center;gap:13px;padding:5px 8px 35px}
+.brand h2{font-size:18px;letter-spacing:1.5px;font-weight:900;color:#f4fff7}
+.brand small{font-size:9px;color:#a9cbb6;display:block;margin-top:5px;letter-spacing:1.8px}
+.nav-label{font-size:9px;color:#88b69b;padding:19px 13px 9px;letter-spacing:2px;font-weight:900}
+.nav-btn{
+display:flex;align-items:center;gap:13px;width:100%;
+border:1px solid transparent;background:transparent;color:#c3d9cc;
+text-align:left;padding:12px 13px;border-radius:14px;
+margin:3px 0;font-size:12px;font-weight:650;
+transition:.23s;min-height:45px;position:relative;
+}
+.nav-btn:hover{background:rgba(255,255,255,.085);color:white;transform:translateX(3px)}
+.nav-btn.active{
+background:linear-gradient(110deg,#159e70,#08724e);
+color:white;box-shadow:0 9px 26px rgba(10,153,98,.29);
+border-color:rgba(226,193,112,.42);
+}
+.nav-btn.active:before{
+content:"";position:absolute;left:-18px;top:10px;bottom:10px;
+width:3px;border-radius:5px;background:#e6c779;
+}
+.nav-icon{width:20px;text-align:center;font-size:16px}
+.nav-count{margin-left:auto;background:#d8b66a;color:#102f24;border-radius:20px;padding:3px 7px;font-size:9px;font-weight:900}
+.sidebar-bottom{margin-top:auto;padding-top:20px}
+.profile{
+display:flex;align-items:center;gap:11px;padding:15px 8px 5px;
+border-top:1px solid #ffffff20;
+}
+.profile strong{font-size:12px;display:block}
+.profile small{font-size:10px;color:#a9cbb6;display:block;margin-top:4px}
+
+/* MAIN */
+.main{margin-left:255px;width:calc(100% - 255px);min-height:100vh;padding:30px 32px 45px}
+.topbar{
+display:flex;justify-content:space-between;align-items:center;
+margin-bottom:27px;gap:15px;padding:5px 0 20px;
+border-bottom:1px solid rgba(30,90,65,.15);
+}
+.top-left{display:flex;align-items:center;gap:13px}
+.topbar h1{font-size:28px;font-weight:850;letter-spacing:-1.1px}
+.topbar p{color:var(--muted);font-size:12px;margin-top:6px}
+.top-actions{display:flex;align-items:center;gap:10px}
+.icon-btn{
+width:43px;height:43px;border:1px solid var(--border);
+border-radius:15px;background:var(--surface);color:var(--text);
+display:grid;place-items:center;font-size:17px;position:relative;
+box-shadow:0 5px 15px rgba(30,55,100,.06);
+backdrop-filter:blur(14px);transition:.2s;
+}
+.icon-btn:hover{transform:translateY(-3px);box-shadow:var(--shadow-hover);border-color:#d1ae62;color:#a47b2d}
+.menu-btn{display:none}
+.notification-count{
+position:absolute;right:-4px;top:-5px;background:#c9485a;
+color:white;border-radius:50%;min-width:18px;height:18px;
+font-size:9px;display:grid;place-items:center;border:2px solid white
+}
+
+/* PANELS */
+.panel{
+background:var(--surface);border:1px solid var(--border);
+border-radius:var(--radius);box-shadow:var(--shadow);
+backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+transition:box-shadow .22s,border-color .22s,transform .22s;
+}
+.panel:hover{border-color:rgba(199,164,83,.43);box-shadow:var(--shadow-hover)}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:17px;margin-bottom:21px}
+.stat-card{padding:23px;min-width:0;position:relative;overflow:hidden;transition:transform .25s}
+.stat-card:hover{transform:translateY(-5px)}
+.stat-card:after{
+content:"";position:absolute;width:125px;height:125px;
+border-radius:50%;right:-45px;bottom:-65px;
+background:radial-gradient(circle,rgba(192,158,75,.15),transparent 70%);
+}
+.stat-top{display:flex;justify-content:space-between;align-items:center}
+.stat-icon{
+width:45px;height:45px;border-radius:15px;
+display:grid;place-items:center;font-size:19px;
+background:rgba(14,139,91,.12);color:#087f5b;
+}
+.stat-card:nth-child(2) .stat-icon{background:rgba(192,158,75,.16);color:#a17b27}
+.stat-card:nth-child(3) .stat-icon{background:rgba(34,139,91,.13);color:#168453}
+.stat-card:nth-child(4) .stat-icon{background:rgba(174,143,65,.14);color:#9b782e}
+.stat-top small{font-size:9px;letter-spacing:1.2px;color:var(--muted);font-weight:900}
+.stat-card p{font-size:11px;color:var(--muted);margin-top:17px;font-weight:650}
+.stat-card h2{font-size:33px;margin-top:5px;font-weight:850;letter-spacing:-1.2px}
+.content-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:19px;margin-bottom:20px}
+.section{padding:24px}
+.section-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:22px;flex-wrap:wrap}
+.section-head h3{font-size:16px;font-weight:850;letter-spacing:-.3px}
+.section-head p{font-size:10px;color:var(--muted);margin-top:5px}
+
+/* BUTTONS */
+.btn{
+border:1px solid rgba(222,190,112,.27);
+background:linear-gradient(110deg,#159b6c,#086443);
+color:white;border-radius:12px;padding:11px 17px;
+font-size:11px;font-weight:750;transition:.22s;
+box-shadow:0 7px 19px rgba(9,112,73,.20);
+}
+.btn:hover{background:linear-gradient(110deg,#20b77e,#08734e);transform:translateY(-2px);box-shadow:0 10px 25px rgba(9,112,73,.28)}
+.btn:active,.icon-btn:active{transform:scale(.97)}
+.btn.secondary{
+background:rgba(18,132,93,.10);color:#08734e;
+border:1px solid rgba(18,132,93,.19);box-shadow:none;
+}
+.btn.secondary:hover{background:rgba(18,132,93,.17);border-color:#c4a04d}
+.btn.danger{background:linear-gradient(110deg,#d94d5d,#b93649);color:white;box-shadow:none}
+.btn.success{background:linear-gradient(110deg,#15996d,#08734e);color:white;box-shadow:none}
+.btn.small{padding:7px 10px;font-size:10px;border-radius:9px}
+body.dark .btn.secondary{color:#a9e5c4;background:rgba(34,146,96,.17);border-color:rgba(150,213,172,.15)}
+
+/* CHARTS */
+.chart-area{height:205px;display:flex;align-items:end;gap:13px;padding:18px 5px 0}
+.chart-col{flex:1;height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:8px}
+.chart-bar{
+width:65%;max-width:38px;border-radius:9px 9px 3px 3px;
+background:linear-gradient(180deg,#d8bd76,#13845d);
+min-height:5px;box-shadow:0 5px 14px rgba(20,120,78,.22);transition:.25s;
+}
+.chart-bar:hover{filter:brightness(1.1);transform:scaleX(1.1)}
+.chart-col span{font-size:10px;color:var(--muted)}
+.activity-list{display:flex;flex-direction:column;gap:17px}
+.activity{display:flex;gap:12px;align-items:center}
+.activity-dot{width:9px;height:9px;border-radius:50%;background:#13845d;flex-shrink:0;box-shadow:0 0 0 5px rgba(19,132,93,.10)}
+.activity strong{font-size:11px;display:block}
+.activity small{font-size:10px;color:var(--muted);display:block;margin-top:4px}
+
+/* TABLES */
+.table-wrap{overflow-x:auto;border-radius:14px;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;white-space:nowrap}
+th{text-align:left;font-size:9px;color:var(--muted);font-weight:850;letter-spacing:.9px;padding:15px 12px;border-bottom:1px solid var(--line);background:rgba(19,112,76,.055)}
+td{padding:15px 12px;font-size:11px;border-bottom:1px solid var(--line)}
+tbody tr{transition:background .15s}
+tbody tr:hover{background:rgba(18,132,93,.065)}
+tbody tr:last-child td{border-bottom:0}
+td strong{font-size:11px}
+.student-cell{display:flex;align-items:center;gap:10px}
+.mini-avatar{width:34px;height:34px;border-radius:12px;background:#e2f2e5;color:#08734e;display:grid;place-items:center;font-weight:850;font-size:10px}
+.status{padding:6px 10px;border-radius:20px;font-size:9px;font-weight:850;letter-spacing:.2px}
+.status.active{background:#def4e5;color:#087446}
+.status.inactive{background:#ffe5e8;color:#bd4052}
+.actions{display:flex;gap:5px}
+
+/* INPUTS */
+.search-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:17px}
+.search-row input,.search-row select,.field input,.field select,.field textarea{
+background:rgba(255,255,255,.88);border:1px solid rgba(25,110,75,.20);
+color:#17352b;padding:11px 13px;border-radius:12px;outline:none;font-size:11px;transition:.2s;
+}
+.search-row input:focus,.search-row select:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#15966b;box-shadow:0 0 0 3px rgba(21,150,107,.13)}
+.search-row input{flex:1;min-width:150px}
+body.dark .search-row input,body.dark .search-row select,body.dark .field input,body.dark .field select,body.dark .field textarea{background:#153729;color:#effaf1;border-color:#315d46}
+.page{display:none}
+.page.active{display:block;animation:pageIn .25s ease}
+@keyframes pageIn{from{opacity:.55;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* COURSES */
+.course-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px}
+.course-card{padding:20px;border-radius:18px;background:var(--surface-strong);border:1px solid var(--line);transition:transform .22s,box-shadow .22s}
+.course-card:hover{transform:translateY(-5px);box-shadow:var(--shadow-hover)}
+.course-symbol{width:44px;height:44px;background:rgba(15,139,92,.12);color:#087f5b;border-radius:15px;display:grid;place-items:center;font-size:18px;margin-bottom:15px}
+.course-card h3{font-size:13px;margin-bottom:7px;font-weight:850}
+.course-card p{font-size:10px;color:var(--muted);line-height:1.6}
+.course-meta{display:flex;justify-content:space-between;margin-top:17px;font-size:10px;color:var(--muted)}
+.progress{height:7px;background:rgba(120,150,125,.18);border-radius:10px;margin-top:11px;overflow:hidden}
+.progress span{display:block;height:100%;background:linear-gradient(90deg,#d4b56b,#13845d);border-radius:10px;transition:width .3s}
+
+/* ATTENDANCE AND REPORTS */
+.attendance-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:15px;margin-bottom:19px}
+.att-card{padding:20px}
+.att-card small{font-size:10px;color:var(--muted);font-weight:750}
+.att-card h2{font-size:28px;margin-top:9px;font-weight:850}
+.report-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.report-box{padding:23px}
+.report-box h3{font-size:13px;margin-bottom:15px}
+.report-number{font-size:34px;font-weight:850;letter-spacing:-1px}
+.report-box p{font-size:10px;color:var(--muted);margin-top:5px}
+.settings-row{display:flex;justify-content:space-between;align-items:center;padding:18px 0;border-bottom:1px solid var(--line);gap:12px}
+.settings-row strong{font-size:12px}
+.settings-row small{font-size:10px;color:var(--muted);display:block;margin-top:5px}
+.toggle{width:45px;height:24px;background:#b6c1d3;border-radius:20px;position:relative;border:0;flex-shrink:0}
+.toggle:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;background:white;border-radius:50%;transition:.2s;box-shadow:0 2px 5px #0002}
+.toggle.on{background:#12845d}
+.toggle.on:after{left:24px}
+
+/* MODALS */
+.modal-backdrop{position:fixed;inset:0;background:#0b241b99;z-index:30;display:none;align-items:center;justify-content:center;padding:15px;backdrop-filter:blur(7px)}
+.modal-backdrop.show{display:flex}
+.modal{width:100%;max-width:460px;background:var(--surface-strong);color:var(--text);border:1px solid rgba(192,158,75,.25);border-radius:23px;padding:25px;max-height:90vh;overflow-y:auto;box-shadow:0 25px 80px #0004;backdrop-filter:blur(22px)}
+.modal h2{font-size:19px;margin-bottom:20px;font-weight:850;letter-spacing:-.5px}
+.field{margin-bottom:15px}
+.field label{display:block;font-size:11px;font-weight:750;margin-bottom:7px}
+.field input,.field select,.field textarea{width:100%;padding:12px;min-height:42px}
+.field textarea{min-height:75px;resize:vertical}
+.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:20px}
+
+/* TOAST AND LOGIN */
+.toast{position:fixed;right:20px;bottom:20px;background:#102f24;color:white;padding:14px 19px;border-radius:13px;font-size:12px;z-index:50;opacity:0;transform:translateY(15px);transition:.25s;pointer-events:none;box-shadow:0 10px 30px #0003;border:1px solid rgba(198,163,78,.3)}
+.toast.show{opacity:1;transform:translateY(0)}
+.empty{text-align:center;color:var(--muted);padding:25px;font-size:12px}
+.login-screen{position:fixed;inset:0;background:rgba(6,30,20,.80);z-index:40;display:none;align-items:center;justify-content:center;padding:15px;backdrop-filter:blur(10px)}
+.login-screen.show{display:flex}
+.login-box{width:100%;max-width:390px;background:var(--surface-strong);color:var(--text);padding:34px;border:1px solid rgba(192,158,75,.32);border-radius:25px;text-align:center;box-shadow:0 25px 80px #0004;backdrop-filter:blur(22px)}
+.login-box .robot{margin:0 auto 20px;transform:scale(1.15)}
+.login-box h2{font-size:24px;font-weight:900}
+.login-box p{font-size:11px;color:var(--muted);margin:8px 0 22px}
+.login-box input,.login-box select{width:100%;padding:13px;border:1px solid #dce3f0;border-radius:12px;margin-bottom:11px;background:white;color:#17233d}
+.login-box .btn{width:100%;padding:14px;margin-top:4px}
+
+/* PROFILE */
+.profile-hero{display:flex;align-items:center;gap:18px;padding:23px;margin-bottom:17px}
+.profile-big{width:72px;height:72px;border-radius:22px;background:linear-gradient(145deg,#e6f3df,#d4e9d5);color:#08734e;display:grid;place-items:center;font-size:23px;font-weight:800}
+.profile-hero h2{font-size:20px;font-weight:850}
+.profile-hero p{font-size:11px;color:var(--muted);margin-top:5px}
+.detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+.detail-item{padding:17px;border-radius:15px;background:rgba(22,126,79,.055);border:1px solid var(--line)}
+.detail-item small{font-size:9px;color:var(--muted);display:block;margin-bottom:8px;letter-spacing:.7px;font-weight:850}
+.detail-item strong{font-size:12px;overflow-wrap:anywhere}
+
+/* CALENDAR */
+.calendar-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
+.calendar-head h3{font-size:14px;font-weight:850}
+.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:7px}
+.calendar-day{min-height:48px;border-radius:12px;background:rgba(128,145,180,.10);display:grid;place-items:center;font-size:11px;position:relative;transition:transform .15s}
+.calendar-day.heading{background:transparent;color:var(--muted);font-weight:850;min-height:28px}
+.calendar-day.present{background:#dff5e5;color:#087447}
+.calendar-day.absent{background:#ffe5e8;color:#c74658}
+.calendar-day.today{outline:2px solid #c6a34e}
+.calendar-day small{font-size:8px;position:absolute;bottom:3px}
+.calendar-day:not(.heading):hover{transform:scale(1.04)}
+.legend{display:flex;gap:15px;margin-top:15px;font-size:10px;color:var(--muted);flex-wrap:wrap}
+.legend span:before{content:"";display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:5px}
+.legend .lp:before{background:#24a879}
+.legend .la:before{background:#e45c6d}
+
+/* NOTIFICATIONS */
+.notification-item{display:flex;gap:12px;padding:17px 8px;border-bottom:1px solid var(--line);align-items:flex-start}
+.notification-mark{width:9px;height:9px;border-radius:50%;background:#13845d;margin-top:4px;flex-shrink:0}
+.notification-item.read .notification-mark{background:#c4ccda}
+.notification-item strong{font-size:11px;display:block}
+.notification-item small{font-size:10px;color:var(--muted);display:block;margin-top:5px}
+.notification-item button{margin-left:auto}
+.notification-item:hover{background:rgba(18,132,93,.045)}
+.footer{text-align:center;color:var(--muted);font-size:10px;margin-top:28px;padding:15px;letter-spacing:1px}
+
+/* DARK MODE */
+body.dark .panel{background:rgba(13,38,29,.90);border-color:rgba(174,218,187,.11)}
+body.dark .topbar{border-bottom-color:rgba(255,255,255,.09)}
+body.dark .stat-icon,body.dark .course-symbol{background:rgba(35,151,103,.20);color:#8de0b7}
+body.dark .stat-card:nth-child(2) .stat-icon{background:rgba(194,158,75,.19);color:#f1d18a}
+body.dark .stat-card:nth-child(3) .stat-icon{background:rgba(35,151,103,.18);color:#8de0b7}
+body.dark .stat-card:nth-child(4) .stat-icon{background:rgba(174,143,65,.18);color:#f1d18a}
+body.dark .mini-avatar{background:#1d4937;color:#b9edcc}
+body.dark th{background:rgba(255,255,255,.035)}
+body.dark .detail-item{background:rgba(255,255,255,.035)}
+body.dark .calendar-day.present{background:rgba(26,147,90,.22);color:#8de5b0}
+body.dark .calendar-day.absent{background:rgba(210,75,91,.20);color:#ff9da8}
+body.dark .login-box input,body.dark .login-box select{background:#153729;color:white;border-color:#315d46}
+body.dark .modal{border-color:rgba(255,255,255,.12)}
+body.dark .course-card{background:rgba(15,43,32,.94);border-color:rgba(174,218,187,.11)}
+body.dark .profile-big{background:linear-gradient(145deg,#235c40,#16432e);color:#c2efd0}
+
+/* EXTRA PREMIUM DETAILS */
+.section,.stat-card,.report-box,.att-card{position:relative}
+.section-head .status{box-shadow:0 3px 10px rgba(20,120,78,.08)}
+.topbar h1{background:linear-gradient(100deg,var(--text),#15966b);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+body.dark .topbar h1{background:linear-gradient(100deg,#f1fff5,#70dca8);-webkit-background-clip:text;background-clip:text}
+.brand .robot{transition:.3s}
+.brand:hover .robot{transform:rotate(-5deg) scale(1.06)}
+.profile .robot-avatar{width:42px;height:42px}
+
+/* RESPONSIVE */
+@media(max-width:1100px){
+.main{padding-left:23px;padding-right:23px}
+.stats{grid-template-columns:repeat(2,1fr)}
+.course-grid{grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:760px){
+.sidebar{transform:translateX(-100%);box-shadow:10px 0 30px #0003;width:270px}
+.sidebar.open{transform:translateX(0)}
+.main{margin-left:0;width:100%;padding:17px 13px 32px}
+.menu-btn{display:grid}
+.topbar h1{font-size:20px}
+.topbar p{font-size:10px}
+.content-grid{grid-template-columns:1fr}
+.course-grid{grid-template-columns:1fr 1fr}
+.attendance-grid{grid-template-columns:1fr 1fr}
+.report-grid{grid-template-columns:1fr}
+.stats{gap:10px}
+.stat-card{padding:15px}
+.stat-card h2{font-size:25px}
+.section{padding:17px}
+.topbar{padding-bottom:15px;margin-bottom:20px}
+}
+@media(max-width:430px){
+.course-grid{grid-template-columns:1fr}
+.stats{grid-template-columns:1fr 1fr}
+.detail-grid{grid-template-columns:1fr}
+.top-actions{gap:6px}
+.icon-btn{width:37px;height:37px}
+.topbar{gap:8px}
+.topbar h1{font-size:17px}
+.topbar p{max-width:190px;line-height:1.5}
+.section-head h3{font-size:14px}
+.btn{padding:10px 12px}
+.calendar{gap:4px}
+.calendar-day{min-height:38px}
+.login-box{padding:25px 20px}
+}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid rgba(193,159,77,.35);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){
+*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}
+}
+
+/* WHITE + LIGHT SKY BLUE THEME OVERRIDES
+   Original app logic, dark-mode mechanism and Three.js scene are retained. */
+:root{
+--primary:#168bd0;
+--primary2:#38a9e8;
+--gold:#65b9e9;
+--text:#17324d;
+--muted:#71879a;
+--surface:rgba(250,253,255,.90);
+--surface-strong:rgba(255,255,255,.98);
+--border:rgba(255,255,255,.90);
+--line:rgba(35,112,165,.13);
+--shadow:0 18px 55px rgba(35,112,165,.12);
+--shadow-hover:0 24px 65px rgba(35,112,165,.19);
+}
+body.dark{
+--text:#e6f4ff;
+--muted:#a3bed2;
+--surface:rgba(12,31,48,.91);
+--surface-strong:rgba(16,40,60,.98);
+--border:rgba(174,215,244,.14);
+--line:rgba(205,230,248,.11);
+--shadow:0 18px 55px rgba(0,0,0,.32);
+--shadow-hover:0 24px 65px rgba(0,0,0,.45);
+}
+.sidebar{
+background:
+radial-gradient(circle at 15% 0%,rgba(56,169,232,.17),transparent 35%),
+linear-gradient(155deg,#ffffff,#eaf6ff 85%);
+color:#17324d;
+border-right:1px solid #d6eafa;
+box-shadow:14px 0 50px rgba(35,112,165,.10);
+}
+.brand h2{color:#17324d}
+.brand small,.profile small{color:#71879a}
+.nav-label{color:#718da5}
+.nav-btn{color:#526e84}
+.nav-btn:hover{background:rgba(56,169,232,.12);color:#126da8}
+.nav-btn.active{background:linear-gradient(110deg,#38a9e8,#168bd0);color:white;box-shadow:0 9px 26px rgba(22,139,208,.22);border-color:rgba(255,255,255,.65)}
+.nav-btn.active:before{background:#fff}
+.nav-count{background:#d9f0ff;color:#126da8}
+.profile{border-top:1px solid #d8eafa}
+.robot{background:linear-gradient(145deg,#effaff,#bce5ff);box-shadow:0 9px 28px rgba(56,169,232,.22),inset 0 2px 5px #fff}
+.robot:before{background:#79bce2}
+.robot:after{background:#65b9e9;box-shadow:0 0 12px #65b9e9}
+.robot-avatar{background:linear-gradient(145deg,#e4f6ff,#b9e5ff);box-shadow:0 5px 18px rgba(56,169,232,.18)}
+.topbar{border-bottom-color:rgba(35,112,165,.15)}
+.icon-btn:hover{border-color:#65b9e9;color:#168bd0}
+.panel:hover{border-color:rgba(56,169,232,.40)}
+.stat-card:after{background:radial-gradient(circle,rgba(56,169,232,.15),transparent 70%)}
+.stat-icon{background:rgba(56,169,232,.13);color:#168bd0}
+.stat-card:nth-child(2) .stat-icon,.stat-card:nth-child(3) .stat-icon,.stat-card:nth-child(4) .stat-icon{background:rgba(56,169,232,.13);color:#168bd0}
+.btn{border:1px solid rgba(255,255,255,.35);background:linear-gradient(110deg,#38a9e8,#168bd0);box-shadow:0 7px 19px rgba(22,139,208,.20)}
+.btn:hover{background:linear-gradient(110deg,#55b9ef,#087fc3);box-shadow:0 10px 25px rgba(22,139,208,.25)}
+.btn.secondary{background:rgba(56,169,232,.10);color:#147db8;border:1px solid rgba(22,139,208,.20);box-shadow:none}
+.btn.secondary:hover{background:rgba(56,169,232,.18);border-color:#65b9e9}
+.chart-bar{background:linear-gradient(180deg,#72c9f5,#168bd0);box-shadow:0 5px 14px rgba(22,139,208,.20)}
+.activity-dot{background:#168bd0;box-shadow:0 0 0 5px rgba(22,139,208,.10)}
+th{background:rgba(56,169,232,.07)}
+tbody tr:hover{background:rgba(56,169,232,.07)}
+.mini-avatar{background:#e1f3ff;color:#126da8}
+.search-row input,.search-row select,.field input,.field select,.field textarea{border-color:rgba(35,112,165,.22);color:#17324d}
+.search-row input:focus,.search-row select:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#168bd0;box-shadow:0 0 0 3px rgba(22,139,208,.13)}
+.course-symbol{background:rgba(56,169,232,.13);color:#168bd0}
+.progress span{background:linear-gradient(90deg,#72c9f5,#168bd0)}
+.detail-item{background:rgba(56,169,232,.06)}
+.toggle.on{background:#168bd0}
+.modal{border-color:rgba(56,169,232,.25)}
+.toast{background:#17324d;border-color:rgba(101,185,233,.35)}
+.login-box{border-color:rgba(56,169,232,.30)}
+.profile-big{background:linear-gradient(145deg,#e7f6ff,#c7eaff);color:#126da8}
+.calendar-day.present{background:#dff2ff;color:#126da8}
+.calendar-day.today{outline:2px solid #168bd0}
+.legend .lp:before{background:#168bd0}
+.notification-mark{background:#168bd0}
+.notification-item:hover{background:rgba(56,169,232,.06)}
+.topbar h1{background:linear-gradient(100deg,#17324d,#168bd0);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+body.dark .stat-icon,body.dark .course-symbol{background:rgba(56,169,232,.20);color:#8bd4ff}
+body.dark .stat-card:nth-child(2) .stat-icon,body.dark .stat-card:nth-child(3) .stat-icon,body.dark .stat-card:nth-child(4) .stat-icon{background:rgba(56,169,232,.18);color:#8bd4ff}
+body.dark .mini-avatar{background:#1b405c;color:#b8e5ff}
+body.dark th{background:rgba(255,255,255,.035)}
+body.dark .detail-item{background:rgba(255,255,255,.035)}
+body.dark .calendar-day.present{background:rgba(22,139,208,.22);color:#8bd4ff}
+body.dark .course-card{background:rgba(15,39,58,.94);border-color:rgba(174,215,244,.11)}
+body.dark .profile-big{background:linear-gradient(145deg,#235575,#16415f);color:#c2eaff}
+body.dark .topbar h1{background:linear-gradient(100deg,#f1f9ff,#72c9f5);-webkit-background-clip:text;background-clip:text}
+body.dark .btn.secondary{color:#a9dfff;background:rgba(34,146,210,.17);border-color:rgba(150,213,244,.15)}
+body.dark .sidebar{background:linear-gradient(155deg,#102b40,#071b2b 85%);color:white;border-right-color:rgba(101,185,233,.20)}
+body.dark .brand h2{color:#f4fbff}
+body.dark .brand small,body.dark .profile small{color:#a9c7dc}
+body.dark .nav-label{color:#88b6d4}
+body.dark .nav-btn{color:#c3d9e9}
+body.dark .nav-btn.active{background:linear-gradient(110deg,#168bd0,#08649f);color:white}
+body.dark .search-row input,body.dark .search-row select,body.dark .field input,body.dark .field select,body.dark .field textarea{background:#15334a;color:#eff8ff;border-color:#315873}
+body.dark .login-box input,body.dark .login-box select{background:#15334a;color:white;border-color:#315873}
+body.dark .calendar-day.absent{background:rgba(210,75,91,.20);color:#ff9da8}
+body.dark .status.active{background:rgba(25,150,105,.22);color:#8de0bd}
+body.dark .status.inactive{background:rgba(210,75,91,.20);color:#ff9da8}
+
+
+/* FINAL SKY BLUE THEME */
+:root{
+--primary:#168bd2;--primary2:#42b7f0;--gold:#e2bd70;--text:#173b59;--muted:#718da5;
+--surface:rgba(246,251,255,.88);--surface-strong:rgba(255,255,255,.98);
+--border:rgba(255,255,255,.84);--line:rgba(35,105,155,.13);
+--shadow:0 18px 55px rgba(20,85,135,.13);--shadow-hover:0 24px 65px rgba(20,85,135,.20)
+}
+body.dark{--text:#e8f5ff;--muted:#a3bfd4;--surface:rgba(10,31,49,.90);--surface-strong:rgba(13,39,60,.98);--border:rgba(170,215,245,.14);--line:rgba(205,232,250,.11)}
+.sidebar{background:radial-gradient(circle at 15% 0%,rgba(40,155,220,.28),transparent 35%),radial-gradient(circle at 100% 80%,rgba(190,157,79,.12),transparent 35%),linear-gradient(155deg,#123b5c,#071d31 85%);border-right-color:rgba(120,195,235,.25)}
+.nav-btn.active{background:linear-gradient(110deg,#168bd2,#08649f);border-color:rgba(226,193,112,.42);box-shadow:0 9px 26px rgba(10,125,190,.29)}
+.nav-count{color:#102f48}.toast{background:#123b5c;border-color:rgba(120,195,235,.3)}
+.scene-tint{background:rgba(226,241,255,.43)}
+body.dark .scene-tint{background:rgba(4,18,34,.76)}
+.robot{box-shadow:0 9px 28px rgba(25,145,210,.24),inset 0 2px 5px #fff}
+
+
+
+/* =========================================================
+   STUDENT HUB — PROFESSIONAL CAMPUS UI REFINEMENT
+   Visual-only refinements. Existing Three.js campus scene
+   and core navigation / CRUD logic remain in place.
+========================================================= */
+:root{
+  --primary:#147fc1;
+  --primary2:#38a9e8;
+  --gold:#e6bd70;
+  --text:#183650;
+  --muted:#71869a;
+  --surface:rgba(255,255,255,.91);
+  --surface-strong:rgba(255,255,255,.985);
+  --border:rgba(255,255,255,.92);
+  --line:rgba(44,105,151,.13);
+  --shadow:0 14px 42px rgba(28,78,119,.10);
+  --shadow-hover:0 20px 52px rgba(28,78,119,.16);
+  --radius:20px;
+}
+body{font-family:Inter,"Segoe UI",system-ui,-apple-system,sans-serif;letter-spacing:.005em}
+.scene-tint{background:rgba(224,240,253,.58)}
+.sidebar{
+  width:264px;padding:27px 18px 20px;
+  background:linear-gradient(165deg,rgba(12,43,69,.97),rgba(8,29,49,.985));
+  border-right:1px solid rgba(134,199,237,.2);
+  box-shadow:12px 0 42px rgba(12,44,72,.16);
+}
+.brand{padding:4px 8px 31px;gap:12px}
+.brand h2{font-size:17px;letter-spacing:1.25px}
+.brand small{font-size:8px;letter-spacing:1.65px;color:#a9c8df}
+.nav-label{font-size:9px;letter-spacing:1.65px;color:#86abc6;padding:18px 13px 9px}
+.nav-btn{font-size:12px;min-height:46px;padding:12px 14px;border-radius:12px;color:#c2d7e7}
+.nav-btn.active{background:linear-gradient(110deg,#3ca9e6,#147fc1);box-shadow:0 8px 22px rgba(20,127,193,.28);border-color:rgba(255,255,255,.18)}
+.nav-btn.active:before{left:-18px;background:#8ed6ff}
+.profile{border-top-color:rgba(190,222,242,.16);padding-top:17px}
+.profile small{color:#a9c8df}
+.main{margin-left:264px;width:calc(100% - 264px);padding:30px clamp(18px,3vw,42px) 46px;max-width:1800px}
+.topbar{margin-bottom:25px;padding:6px 0 19px;border-bottom-color:rgba(40,105,151,.14)}
+.topbar h1{font-size:clamp(21px,2vw,29px);letter-spacing:-.85px;font-weight:780}
+.topbar p{font-size:12px;line-height:1.5}
+.top-actions{gap:9px}
+.api-indicator{display:flex;align-items:center;gap:8px;padding:9px 12px;border:1px solid rgba(40,105,151,.13);border-radius:999px;background:rgba(255,255,255,.78);color:#637d91;font-size:10px;font-weight:750;white-space:nowrap;box-shadow:0 4px 14px rgba(30,80,120,.05)}
+.api-indicator-dot{width:7px;height:7px;border-radius:50%;background:#e0a33c;box-shadow:0 0 0 4px rgba(224,163,60,.13)}
+.api-indicator.connected .api-indicator-dot{background:#20a779;box-shadow:0 0 0 4px rgba(32,167,121,.12)}
+.api-indicator.disconnected .api-indicator-dot{background:#d95364;box-shadow:0 0 0 4px rgba(217,83,100,.12)}
+.icon-btn{width:41px;height:41px;border-radius:13px;background:rgba(255,255,255,.82);border-color:rgba(42,105,151,.12);font-size:16px}
+.panel{border:1px solid rgba(255,255,255,.84);border-radius:19px;box-shadow:var(--shadow);backdrop-filter:blur(17px)}
+.panel:hover{border-color:rgba(56,169,232,.35);box-shadow:var(--shadow-hover)}
+.stats{gap:15px;margin-bottom:18px}
+.stat-card{padding:21px 22px}
+.stat-icon{width:43px;height:43px;border-radius:13px;background:linear-gradient(145deg,#e6f5ff,#d5edff);color:#147fc1}
+.stat-top small{font-size:9px;letter-spacing:1.35px}
+.stat-card p{font-size:11px;margin-top:15px}
+.stat-card h2{font-size:clamp(27px,2.5vw,34px);font-weight:780}
+.content-grid{gap:17px;margin-bottom:18px}
+.section{padding:23px}
+.section-head{margin-bottom:19px}
+.section-head h3{font-size:15px;font-weight:760;letter-spacing:-.2px}
+.section-head p{font-size:11px;line-height:1.5}
+.btn{border:1px solid rgba(255,255,255,.42);background:linear-gradient(115deg,#3aa9e7,#147fc1);border-radius:11px;padding:10px 15px;font-size:11px;font-weight:750;box-shadow:0 6px 16px rgba(20,127,193,.17)}
+.btn:hover{background:linear-gradient(115deg,#58b9ed,#0e70b0);box-shadow:0 9px 22px rgba(20,127,193,.23)}
+.btn.secondary{background:#edf7fd;color:#176fa7;border-color:#d8ebf8}
+.btn.secondary:hover{background:#e0f1fc;border-color:#a9d7f2}
+.btn.danger{background:linear-gradient(115deg,#e66a77,#c94759);border-color:rgba(255,255,255,.35)}
+.btn.small{padding:7px 10px}
+.table-wrap{border-radius:13px;border-color:rgba(44,105,151,.12);background:rgba(255,255,255,.35)}
+th{font-size:9px;letter-spacing:1px;padding:14px 13px;background:#f2f8fc;color:#6c8295}
+td{padding:14px 13px;font-size:11px;color:var(--text)}
+tbody tr:hover{background:rgba(56,169,232,.065)}
+.mini-avatar{width:35px;height:35px;border-radius:11px;background:linear-gradient(145deg,#e6f5ff,#d4ebfb);color:#176fa7;font-size:10px}
+.status{font-size:9px;padding:6px 10px;border:1px solid transparent}
+.status.active{background:#e6f7f0;color:#18835e;border-color:#d1f0e3}
+.status.inactive{background:#fff0f1;color:#c34d5c;border-color:#f8dfe2}
+.search-row{gap:11px;margin-bottom:16px}
+.search-row input,.search-row select,.field input,.field select,.field textarea{border:1px solid #d9e7f1;background:#fbfdff;color:#193b55;border-radius:11px;padding:11px 13px;font-size:12px;min-height:42px}
+.search-row input:focus,.search-row select:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#3ba5df;box-shadow:0 0 0 3px rgba(59,165,223,.12)}
+.course-card{border-radius:16px;padding:19px;background:rgba(255,255,255,.86)}
+.course-card h3{font-size:13px}
+.course-card p,.course-meta{font-size:10px}
+.course-symbol{background:#e7f5ff;color:#147fc1;border-radius:13px}
+.progress{background:#e7f0f6;height:6px}
+.progress span{background:linear-gradient(90deg,#70c9f4,#147fc1)}
+.att-card{padding:20px 21px}
+.att-card h2,.report-number{font-weight:780;color:#176fa7}
+.detail-item{border-radius:13px;background:rgba(231,245,255,.55);padding:16px}
+.modal{max-width:540px;border:1px solid rgba(179,216,239,.65);border-radius:20px;padding:25px;box-shadow:0 25px 75px rgba(9,38,61,.25)}
+.modal h2{font-size:20px;margin-bottom:19px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 13px}
+.field-full{grid-column:1/-1}
+.optional{font-size:9px;font-weight:500;color:#8295a5;margin-left:4px}
+.form-note{padding:10px 12px;border-radius:10px;background:#eff8fe;color:#52758d;font-size:10px;line-height:1.5}
+.field label{font-size:11px;color:#38566d}
+.field textarea{min-height:70px}
+.modal-actions{margin-top:17px}
+.toast{background:#123b5c;border:1px solid rgba(120,195,235,.3);border-radius:12px;box-shadow:0 12px 32px rgba(8,35,57,.2)}
+.footer{font-size:9px;letter-spacing:1.05px;color:#58758b;padding:24px 0 5px;text-align:center}
+.chart-bar{background:linear-gradient(180deg,#8bd8fb,#147fc1);box-shadow:0 5px 14px rgba(20,127,193,.16)}
+.activity-dot{background:#1689ca;box-shadow:0 0 0 5px rgba(22,137,202,.10)}
+.calendar-day{border:1px solid rgba(43,111,157,.07);background:rgba(228,240,249,.75)}
+.calendar-day.today{outline:2px solid #168bd2;outline-offset:1px}
+.calendar-day.present{background:#dff2ff;color:#176fa7}
+.calendar-day.absent{background:#ffe9ec;color:#bd4b5a}
+body.dark .api-indicator{background:rgba(13,42,63,.88);color:#b4cce0;border-color:rgba(158,204,232,.15)}
+body.dark .icon-btn{background:rgba(14,42,62,.9);border-color:rgba(158,204,232,.15)}
+body.dark .btn.secondary{background:rgba(38,119,166,.18);color:#a9dcfa;border-color:rgba(115,184,222,.2)}
+body.dark .search-row input,body.dark .search-row select,body.dark .field input,body.dark .field select,body.dark .field textarea{background:#102d43;color:#eff8ff;border-color:#315873}
+body.dark .form-note{background:rgba(50,130,180,.13);color:#a8cbe0}
+body.dark .field label{color:#c0d8e8}
+body.dark th{background:rgba(255,255,255,.045);color:#a9c4d8}
+body.dark .status.active{background:rgba(25,150,105,.18);color:#8de0bd;border-color:rgba(25,150,105,.15)}
+body.dark .status.inactive{background:rgba(210,75,91,.17);color:#ffabb4;border-color:rgba(210,75,91,.15)}
+body.dark .course-card{background:rgba(15,39,58,.94)}
+body.dark .mini-avatar{background:#1b405c;color:#b8e5ff}
+body.dark .detail-item{background:rgba(56,169,232,.08)}
+body.dark .footer{color:#9ab7cc}
+@media(max-width:760px){
+  .sidebar{width:278px}
+  .main{padding:16px 13px 30px}
+  .api-indicator{padding:8px 9px;font-size:9px}
+  .top-actions{gap:6px}
+  .topbar{align-items:flex-start}
+  .form-grid{grid-template-columns:1fr}
+  .field-full{grid-column:auto}
+  .section{padding:17px}
+}
+@media(max-width:430px){
+  .api-indicator{max-width:95px;overflow:hidden}
+  .api-indicator span:last-child{overflow:hidden;text-overflow:ellipsis}
+  .top-actions .icon-btn{width:35px;height:35px}
+  .topbar p{max-width:170px}
+  .modal{padding:20px 17px}
+}
+
+
+
+/* =========================================================
+   FINAL RELEASE POLISH — STUDENT HUB
+   Layered visual refinement only; Three.js scene and app logic
+   are intentionally untouched.
+========================================================= */
+:root{
+  --primary:#167fbd;
+  --primary2:#48b4ed;
+  --gold:#e9c77d;
+  --text:#173650;
+  --muted:#6f879b;
+  --surface:rgba(255,255,255,.94);
+  --surface-strong:rgba(255,255,255,.985);
+  --line:rgba(43,105,149,.12);
+  --shadow:0 12px 34px rgba(24,73,109,.085);
+  --shadow-hover:0 19px 46px rgba(24,73,109,.14);
+  --radius:18px;
+}
+body{background:#eaf4fb}
+.scene-tint{background:linear-gradient(115deg,rgba(232,244,253,.78),rgba(241,248,253,.58) 55%,rgba(226,240,251,.72))}
+.sidebar{width:270px;padding:25px 17px 18px;background:linear-gradient(180deg,#102f4b 0%,#0b2943 55%,#081f35 100%);box-shadow:10px 0 38px rgba(9,35,57,.15)}
+.brand{padding-bottom:28px}
+.brand h2{font-size:16px;letter-spacing:1.35px}
+.nav-label{font-size:9px;color:#91b4cc;letter-spacing:1.8px}
+.nav-btn{min-height:44px;padding:11px 13px;font-size:12px;border-radius:11px;color:#c6d9e7}
+.nav-btn:hover{background:rgba(160,211,242,.10);transform:translateX(2px)}
+.nav-btn.active{background:linear-gradient(110deg,#39a9e4,#167dbb);box-shadow:0 8px 22px rgba(24,133,194,.25);border-color:rgba(255,255,255,.13)}
+.nav-btn.active:before{left:-17px;width:3px;background:#a9e0ff}
+.main{margin-left:270px;width:calc(100% - 270px);padding:28px clamp(18px,3.1vw,48px) 42px}
+.topbar{position:sticky;top:0;z-index:8;margin:-8px 0 25px;padding:13px 0 17px;background:linear-gradient(180deg,rgba(235,245,252,.94),rgba(235,245,252,.78));backdrop-filter:blur(14px);border-bottom:1px solid rgba(46,111,155,.13)}
+.topbar h1{font-size:clamp(22px,2.1vw,29px);font-weight:790;letter-spacing:-.9px;color:#153a58}
+.topbar p{font-size:12px;color:#6e879b}
+.api-indicator{padding:9px 13px;background:rgba(255,255,255,.88);border-color:rgba(52,117,160,.15);font-size:10px}
+.icon-btn{width:40px;height:40px;border-radius:12px;background:rgba(255,255,255,.9);border-color:rgba(47,111,154,.14);box-shadow:0 4px 12px rgba(28,76,111,.055)}
+.panel{border:1px solid rgba(255,255,255,.92);border-radius:18px;background:rgba(255,255,255,.92);box-shadow:var(--shadow);backdrop-filter:blur(18px)}
+.panel:hover{border-color:rgba(73,166,216,.34);box-shadow:var(--shadow-hover)}
+#dashboard:before{content:"CAMPUS CONTROL CENTER  /  STUDENT SUCCESS AT A GLANCE";display:flex;align-items:center;min-height:76px;margin:0 0 18px;padding:19px 23px;border:1px solid rgba(255,255,255,.7);border-radius:17px;background:radial-gradient(circle at 88% 15%,rgba(255,255,255,.28),transparent 23%),linear-gradient(112deg,rgba(17,83,125,.96),rgba(28,133,188,.92) 62%,rgba(80,174,216,.88));box-shadow:0 12px 28px rgba(22,102,151,.15);color:#fff;font-size:11px;font-weight:800;letter-spacing:1.55px;text-shadow:0 1px 8px rgba(0,0,0,.12)}
+.stats{gap:15px;margin-bottom:18px}
+.stat-card{padding:20px 21px;border-radius:17px;min-height:148px}
+.stat-card:after{width:145px;height:145px;right:-54px;bottom:-78px;background:radial-gradient(circle,rgba(67,168,219,.14),transparent 70%)}
+.stat-icon{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#e7f5fd,#d9edfa);color:#167fbd}
+.stat-card:nth-child(2) .stat-icon{background:#fff5df;color:#a77a28}
+.stat-card:nth-child(3) .stat-icon{background:#e6f7f1;color:#168a69}
+.stat-card:nth-child(4) .stat-icon{background:#eef0ff;color:#6672bd}
+.stat-top small{letter-spacing:1.45px}
+.stat-card p{margin-top:14px;font-size:11px;color:#71879a}
+.stat-card h2{font-size:clamp(28px,2.5vw,35px);color:#173f5f;letter-spacing:-1.3px}
+.content-grid{gap:17px;margin-bottom:18px}
+.section{padding:22px}
+.section-head{margin-bottom:18px}
+.section-head h3{font-size:15px;font-weight:780;color:#1b405d}
+.section-head p{font-size:10.5px;color:#7b91a3}
+.btn{border-radius:10px;background:linear-gradient(115deg,#36a7e2,#167dbb);box-shadow:0 5px 14px rgba(22,127,189,.16);font-size:11px}
+.btn:hover{background:linear-gradient(115deg,#55b8eb,#116fa9);box-shadow:0 8px 18px rgba(22,127,189,.22)}
+.btn.secondary{background:#edf6fc;color:#176e9f;border-color:#d8eaf6}
+.btn.secondary:hover{background:#e1f1fb;border-color:#b9dced}
+.btn.danger{background:linear-gradient(115deg,#e66e7b,#c94a5c)}
+.table-wrap{border-radius:12px;border-color:#e2edf4;background:rgba(255,255,255,.66)}
+th{padding:13px 12px;background:#f3f8fc;color:#6b8295;font-size:9px;letter-spacing:1.05px}
+td{padding:13px 12px;color:#28475f;font-size:11px}
+tbody tr:hover{background:#f3f9fd}
+.mini-avatar{background:linear-gradient(145deg,#e9f6fd,#d8edf9);color:#176f9f;border:1px solid #d7eaf5}
+.status{padding:5px 9px;font-size:9px}
+.search-row input,.search-row select,.field input,.field select,.field textarea{background:#fbfdff;border:1px solid #dce8f0;border-radius:10px;color:#203f58}
+.search-row input:focus,.search-row select:focus,.field input:focus,.field select:focus,.field textarea:focus{border-color:#48a9dc;box-shadow:0 0 0 3px rgba(72,169,220,.13)}
+.course-card{border:1px solid #e2edf4;background:rgba(255,255,255,.94)}
+.course-card:hover{border-color:#b9dced}
+.att-card,.report-box{border:1px solid rgba(255,255,255,.92);border-radius:17px;box-shadow:var(--shadow);background:rgba(255,255,255,.93)}
+.att-card h2,.report-number{color:#1678b2}
+.detail-item{background:#f0f8fd;border:1px solid #e2eff7}
+.modal{border:1px solid #d8eaf5;background:#fff;border-radius:19px}
+.modal h2{color:#173d59}
+.form-note{background:#eff7fc;color:#58758b}
+.footer{color:#7790a2;letter-spacing:1.1px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid rgba(54,159,214,.34);outline-offset:2px}
+body.dark{background:#071a2a;--text:#e7f4fc;--muted:#a2bbce;--surface:rgba(12,35,53,.94);--surface-strong:rgba(14,41,61,.98);--line:rgba(174,211,235,.13);--shadow:0 14px 38px rgba(0,0,0,.22);--shadow-hover:0 20px 48px rgba(0,0,0,.32)}
+body.dark .scene-tint{background:rgba(4,18,32,.80)}
+body.dark .topbar{background:linear-gradient(180deg,rgba(7,25,40,.96),rgba(7,25,40,.82));border-bottom-color:rgba(165,207,233,.13)}
+body.dark .topbar h1,body.dark .section-head h3,body.dark .stat-card h2{color:#e5f4fd}
+body.dark .panel,body.dark .att-card,body.dark .report-box{background:rgba(12,35,53,.94);border-color:rgba(174,211,235,.13)}
+body.dark #dashboard:before{border-color:rgba(180,220,244,.16)}
+body.dark th{background:rgba(255,255,255,.045);color:#a9c3d5}
+body.dark td{color:#d9eaf5}
+body.dark tbody tr:hover{background:rgba(72,169,220,.09)}
+body.dark .table-wrap{background:rgba(9,29,45,.55);border-color:rgba(174,211,235,.13)}
+body.dark .search-row input,body.dark .search-row select,body.dark .field input,body.dark .field select,body.dark .field textarea{background:#102d43;color:#eff8ff;border-color:#315873}
+body.dark .detail-item{background:rgba(56,169,232,.09);border-color:rgba(174,211,235,.12)}
+body.dark .modal{background:#102d43;border-color:#315873}
+body.dark .modal h2{color:#e8f5ff}
+body.dark .course-card{background:rgba(14,39,59,.96);border-color:rgba(174,211,235,.13)}
+body.dark .stat-card p,body.dark .section-head p{color:#a3bbcd}
+body.dark .icon-btn{background:rgba(14,42,62,.92);color:#e6f3fc;border-color:rgba(158,204,232,.15)}
+body.dark .api-indicator{background:rgba(13,42,63,.92);color:#c3d8e8}
+@media(max-width:1100px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .course-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .main{padding-left:22px;padding-right:22px}
+}
+@media(max-width:760px){
+  .sidebar{width:270px;transform:translateX(-105%);transition:transform .25s ease}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;width:100%;padding:14px 13px 30px}
+  .topbar{top:0;margin:-3px 0 18px;padding:9px 0 13px;align-items:center}
+  .menu-btn{display:grid}
+  .top-left{gap:9px;min-width:0}
+  .topbar h1{font-size:20px}
+  .topbar p{font-size:10px;max-width:210px}
+  .top-actions{gap:5px}
+  .api-indicator{max-width:108px;padding:7px 9px;font-size:9px}
+  .icon-btn{width:35px;height:35px}
+  #dashboard:before{min-height:66px;padding:15px 16px;font-size:9px;letter-spacing:1.1px;line-height:1.5}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .stat-card{padding:15px;min-height:130px}
+  .stat-card h2{font-size:27px}
+  .content-grid{grid-template-columns:1fr;gap:12px}
+  .section{padding:16px}
+  .course-grid{grid-template-columns:1fr}
+  .search-row{gap:8px}
+  .search-row input{min-width:100%}
+  .modal{width:min(94vw,540px);max-height:88vh;overflow:auto;padding:19px 16px}
+  .form-grid{grid-template-columns:1fr}
+  .field-full{grid-column:auto}
+}
+@media(max-width:420px){
+  .topbar p{max-width:150px}
+  .api-indicator{max-width:92px}
+  .top-actions{gap:4px}
+  .top-actions .icon-btn{width:32px;height:32px}
+  .stats{gap:8px}
+  .stat-card{padding:13px;min-height:122px}
+  .stat-icon{width:36px;height:36px}
+  .section-head{align-items:flex-start}
+  .section-head .btn{font-size:10px;padding:9px 11px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+}
+
+
+
+/* =========================================================
+   ACCESSIBILITY + FUTURE-READY VISUAL SYSTEM
+   High-contrast text in both themes; no changes to Three.js.
+========================================================= */
+:root{
+  color-scheme:light;
+  --text:#142f45;
+  --muted:#526d82;
+  --surface:rgba(255,255,255,.97);
+  --surface-strong:#ffffff;
+  --line:rgba(28,86,126,.18);
+  --border:rgba(28,86,126,.14);
+  --primary:#087dbb;
+  --primary2:#2da8e8;
+  --focus-ring:rgba(0,126,190,.30);
+}
+body.dark{
+  color-scheme:dark;
+  --text:#f0f7fc;
+  --muted:#bfd0dd;
+  --surface:rgba(13,35,53,.98);
+  --surface-strong:#102b42;
+  --line:rgba(190,220,240,.18);
+  --border:rgba(190,220,240,.16);
+  --primary:#53baf0;
+  --primary2:#168bd0;
+  --focus-ring:rgba(105,199,250,.36);
+}
+html{scroll-behavior:smooth}
+body{font-size:14px;line-height:1.55;color:var(--text);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+body:not(.dark){background-color:#eaf4fb}
+body.dark{background-color:#071a2a}
+/* Main content and every text-bearing surface */
+.main,.main p,.main span,.main label,.main small,.main strong,.main td,.main th,
+.main h1,.main h2,.main h3,.main h4,.main li,.main a{color:inherit}
+.main p,.main small,.main .muted,.main .section-head p,.main .stat-card p,
+.main .stat-top small,.main .course-card p,.main .course-meta,
+.main .activity small,.main .report-box p,.main .settings-row small,
+.main .footer,.main .empty,.main .optional,.main .legend{color:var(--muted)}
+.panel,.section,.stat-card,.att-card,.report-box,.course-card,.detail-item,
+.notification-item,.table-wrap,.modal,.login-box{color:var(--text)}
+.panel,.section,.stat-card,.att-card,.report-box,.course-card,.table-wrap{
+  border-color:var(--border);
+}
+/* Keep light-mode sidebar labels readable */
+body:not(.dark) .sidebar{color:#17364e}
+body:not(.dark) .brand h2{color:#17364e}
+body:not(.dark) .brand small,body:not(.dark) .profile small{color:#4d6c84}
+body:not(.dark) .nav-label{color:#4d6c84}
+body:not(.dark) .nav-btn{color:#34556e}
+body:not(.dark) .nav-btn:hover{color:#075f91}
+body:not(.dark) .nav-btn.active{color:#fff}
+/* Tables */
+th{color:#405e75;background:#eaf4fb}
+td{color:var(--text)}
+body.dark th{color:#d0e2ef;background:#173b55}
+body.dark td{color:#e5f1f8}
+body.dark tbody tr{border-color:var(--line)}
+body.dark tbody tr:hover{background:rgba(75,174,226,.12)}
+.table-wrap{overflow-x:auto}
+table{min-width:560px}
+/* Form fields, select menus, placeholders */
+.search-row input,.search-row select,.field input,.field select,.field textarea,
+.login-box input,.login-box select{
+  color:#17364e;background:#fff;border-color:#9db8ca;font-size:13px;
+}
+.search-row input::placeholder,.field input::placeholder,.field textarea::placeholder,
+.login-box input::placeholder{color:#61798b;opacity:1}
+.search-row select option,.field select option,.login-box select option{color:#17364e;background:#fff}
+.field label{color:#294b64;font-weight:700}
+.optional{color:#526d82}
+body.dark .search-row input,body.dark .search-row select,
+body.dark .field input,body.dark .field select,body.dark .field textarea,
+body.dark .login-box input,body.dark .login-box select{
+  color:#f1f7fb;background:#0b263b;border-color:#52738b;
+}
+body.dark .search-row input::placeholder,body.dark .field input::placeholder,
+body.dark .field textarea::placeholder,body.dark .login-box input::placeholder{color:#b4c8d7;opacity:1}
+body.dark .search-row select option,body.dark .field select option,
+body.dark .login-box select option{color:#f1f7fb;background:#102b42}
+body.dark .field label,body.dark .optional{color:#d2e2ed}
+body.dark .form-note{color:#d5e8f5;background:rgba(45,145,200,.18);border:1px solid rgba(120,195,235,.18)}
+/* Buttons and icon controls */
+button{font:inherit}
+.btn,.icon-btn,.nav-btn,.toggle{font-weight:700}
+.btn.secondary{color:#075b8c;background:#e5f4fd;border-color:#9dcce7}
+.btn.secondary:hover{color:#064b73;background:#d5edfb}
+body.dark .btn.secondary{color:#d8f0ff;background:#174666;border-color:#477b9c}
+body.dark .btn.secondary:hover{color:#fff;background:#1b557c}
+body.dark .icon-btn{color:#e8f4fb}
+button:disabled{opacity:.58;cursor:not-allowed;transform:none!important}
+/* Status badges, calendar, charts */
+.status.active{color:#08633f;background:#d9f5e7;border-color:#a7dfc2}
+.status.inactive{color:#a52c40;background:#ffe8eb;border-color:#f2bbc4}
+body.dark .status.active{color:#a7f0cb;background:#124b39;border-color:#26795b}
+body.dark .status.inactive{color:#ffc0c7;background:#512b36;border-color:#854452}
+.calendar-day{color:var(--text)}
+.calendar-day.heading{color:var(--muted)}
+body.dark .calendar-day{color:#e7f3fb;background:#173b55;border-color:rgba(190,220,240,.12)}
+body.dark .calendar-day.heading{color:#bfd0dd;background:transparent}
+body.dark .calendar-day.present{color:#bceaff;background:#164b6b}
+body.dark .calendar-day.absent{color:#ffc0c7;background:#512b36}
+/* Modal and login text */
+.modal h2,.login-box h2{color:var(--text)}
+.modal,.login-box{background:var(--surface-strong)}
+.modal-backdrop,.login-screen{backdrop-filter:blur(12px)}
+body.dark .modal,body.dark .login-box{background:#102b42;border-color:#42657e}
+body.dark .modal h2,body.dark .login-box h2{color:#f1f7fb}
+body.dark .login-box p{color:#bfd0dd}
+/* API indicator */
+.api-indicator{color:#34566e;background:#fff;border-color:#b5cbd9}
+body.dark .api-indicator{color:#d6e7f2;background:#102b42;border-color:#42657e}
+/* Focus visibility and tap targets */
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,
+textarea:focus-visible,[tabindex]:focus-visible{
+  outline:3px solid var(--focus-ring);outline-offset:3px;
+}
+.nav-btn{min-height:44px}
+.icon-btn{min-width:42px;min-height:42px}
+input,select,textarea{accent-color:var(--primary)}
+::selection{background:#b9e5fb;color:#10324a}
+body.dark ::selection{background:#17618b;color:#fff}
+/* Improve small-screen readability and avoid clipped controls */
+@media(max-width:760px){
+  body{font-size:14px}
+  .main p,.main small,.main label,.main td,.main th{line-height:1.5}
+  .top-actions{flex-wrap:wrap;justify-content:flex-end}
+  .api-indicator{max-width:none}
+  .table-wrap{max-width:100%;-webkit-overflow-scrolling:touch}
+  .section-head{gap:12px;align-items:flex-start;flex-wrap:wrap}
+  .modal{max-height:88dvh;overflow:auto}
+}
+@media(prefers-contrast:more){
+  :root{--muted:#3e596e;--line:rgba(20,55,80,.28);--border:rgba(20,55,80,.25)}
+  body.dark{--muted:#d2e0ea;--line:rgba(220,240,250,.25);--border:rgba(220,240,250,.25)}
+}
+
+</style>
+</head>
+
+<body>
+<div id="campus"></div>
+<div class="scene-tint"></div>
+
+<div class="app">
+<aside class="sidebar" id="sidebar">
+<div class="brand">
+<div class="robot">
+<div class="robot-face">
+<i class="eye"></i><i class="eye"></i>
+<span class="robot-mouth"></span>
+<span class="robot-cheek left"></span>
+<span class="robot-cheek right"></span>
+</div>
+</div>
+<div><h2>STUDENT HUB</h2><small>SMART CAMPUS PLATFORM</small></div>
+</div>
+
+<div class="nav-label">MAIN MENU</div>
+<button class="nav-btn active" data-page="dashboard"><span class="nav-icon">▦</span>Dashboard</button>
+<button class="nav-btn" data-page="students"><span class="nav-icon">♙</span>Students</button>
+<button class="nav-btn" data-page="courses"><span class="nav-icon">▤</span>Courses</button>
+<button class="nav-btn" data-page="attendance"><span class="nav-icon">✓</span>Attendance</button>
+<button class="nav-btn" data-page="reports"><span class="nav-icon">▥</span>Reports & Analytics</button>
+
+<div class="nav-label">PREFERENCES</div>
+<button class="nav-btn" data-page="notifications"><span class="nav-icon">♧</span>Notifications <span class="nav-count" id="sideNotificationCount">0</span></button>
+<button class="nav-btn" data-page="settings"><span class="nav-icon">⚙</span>Settings</button>
+
+<div class="sidebar-bottom">
+<div class="profile">
+<div class="robot-avatar">
+<div class="robot-face">
+<i class="eye"></i><i class="eye"></i>
+<span class="robot-mouth"></span>
+</div>
+</div>
+<div><strong id="profileName">Admin User</strong><small id="profileRole">Administrator</small></div>
+</div>
+</div>
+</aside>
+
+<main class="main">
+<header class="topbar">
+<div class="top-left">
+<button class="icon-btn menu-btn" id="menuBtn">☰</button>
+<div>
+<h1 id="pageTitle">Dashboard Overview</h1>
+<p id="pageSubtitle">Welcome back! Here's your campus overview.</p>
+</div>
+</div>
+<div class="top-actions">
+<div class="api-indicator" id="apiIndicator"><span class="api-indicator-dot"></span><span id="apiIndicatorText">Connecting API</span></div>
+<button class="icon-btn" id="notificationBtn" title="Notifications">♧<span class="notification-count" id="topNotificationCount">0</span></button>
+<button class="icon-btn" id="themeBtn" title="Toggle theme">◐</button>
+<button class="icon-btn" id="logoutBtn" title="Switch user">↪</button>
+</div>
+</header>
+
+<section class="page active" id="dashboard">
+<div class="stats">
+<div class="panel stat-card"><div class="stat-top"><div class="stat-icon">♙</div><small>STUDENTS</small></div><p>Total Students</p><h2 id="totalStudents">0</h2></div>
+<div class="panel stat-card"><div class="stat-top"><div class="stat-icon">▤</div><small>COURSES</small></div><p>Total Courses</p><h2 id="totalCourses">0</h2></div>
+<div class="panel stat-card"><div class="stat-top"><div class="stat-icon">✓</div><small>TODAY</small></div><p>Attendance Rate</p><h2 id="attendanceRate">0%</h2></div>
+<div class="panel stat-card"><div class="stat-top"><div class="stat-icon">▥</div><small>ACTIVE</small></div><p>Active Students</p><h2 id="activeStudents">0</h2></div>
+</div>
+
+<div class="content-grid">
+<div class="panel section">
+<div class="section-head"><div><h3>Student Overview</h3><p>Sample monthly enrolment overview</p></div><span class="status active">OVERVIEW</span></div>
+<div class="chart-area" id="dashboardChart"></div>
+</div>
+<div class="panel section">
+<div class="section-head"><div><h3>Recent Activity</h3><p>Latest campus updates</p></div></div>
+<div class="activity-list" id="activityList"></div>
+</div>
+</div>
+
+<div class="content-grid">
+<div class="panel section">
+<div class="section-head"><div><h3>Course Distribution</h3><p>Number of students enrolled per course</p></div></div>
+<div id="courseAnalytics"></div>
+</div>
+<div class="panel section">
+<div class="section-head"><div><h3>Quick Actions</h3><p>Common management tasks</p></div></div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<button class="btn" onclick="openAddStudent()">+ Add Student</button>
+<button class="btn secondary" onclick="showPage('attendance')">Attendance</button>
+<button class="btn secondary" onclick="showPage('courses')">Manage Courses</button>
+<button class="btn secondary" onclick="showPage('reports')">View Reports</button>
+</div>
+</div>
+</div>
+
+<div class="panel section">
+<div class="section-head"><div><h3>Recently Added Students</h3><p>Latest student records</p></div><button class="btn secondary" onclick="showPage('students')">View All</button></div>
+<div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>COURSE</th><th>EMAIL</th><th>STATUS</th><th>PROFILE</th></tr></thead><tbody id="recentStudents"></tbody></table></div>
+</div>
+</section>
+
+<section class="page" id="students">
+<div class="panel section">
+<div class="section-head"><div><h3>Student Directory</h3><p>Manage your student records and profiles</p></div><button class="btn" id="addStudentBtn">+ Add Student</button></div>
+<div class="search-row">
+<input id="studentSearch" placeholder="Search name, email or ID...">
+<select id="studentFilter"><option value="all">All Status</option><option value="Active">Active</option><option value="Inactive">Inactive</option></select>
+</div>
+<div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>ID</th><th>COURSE</th><th>EMAIL</th><th>STATUS</th><th>ACTIONS</th></tr></thead><tbody id="studentTable"></tbody></table></div>
+</div>
+</section>
+
+<section class="page" id="studentProfile">
+<div class="panel profile-hero">
+<div class="profile-big" id="profileBig">AS</div>
+<div><h2 id="detailName">Student Name</h2><p id="detailId">Student ID</p><p id="detailStatus"></p></div>
+</div>
+<div class="panel section">
+<div class="section-head"><div><h3>Student Information</h3><p>Detailed student profile</p></div><button class="btn secondary" id="profileEditBtn">Edit Profile</button></div>
+<div class="detail-grid">
+<div class="detail-item"><small>EMAIL ADDRESS</small><strong id="detailEmail">-</strong></div>
+<div class="detail-item"><small>ENROLLED COURSE</small><strong id="detailCourse">-</strong></div>
+<div class="detail-item"><small>STUDENT ID</small><strong id="detailId2">-</strong></div>
+<div class="detail-item"><small>ACCOUNT STATUS</small><strong id="detailStatus2">-</strong></div>
+</div>
+</div>
+<div class="panel section" style="margin-top:16px">
+<div class="section-head"><div><h3>Attendance Summary</h3><p>Recorded attendance for this student</p></div></div>
+<div class="stats">
+<div class="stat-card"><p>Present Days</p><h2 id="profilePresent">0</h2></div>
+<div class="stat-card"><p>Absent Days</p><h2 id="profileAbsent">0</h2></div>
+<div class="stat-card"><p>Attendance Rate</p><h2 id="profileRate">0%</h2></div>
+</div>
+</div>
+</section>
+
+<section class="page" id="courses">
+<div class="panel section">
+<div class="section-head"><div><h3>Course Management</h3><p>Manage academic programs and instructors</p></div><button class="btn" id="addCourseBtn">+ Add Course</button></div>
+<div class="course-grid" id="courseGrid"></div>
+</div>
+</section>
+
+<section class="page" id="attendance">
+<div class="attendance-grid">
+<div class="panel att-card"><small>Total Students</small><h2 id="attTotal">0</h2></div>
+<div class="panel att-card"><small>Present</small><h2 id="attPresent">0</h2></div>
+<div class="panel att-card"><small>Absent</small><h2 id="attAbsent">0</h2></div>
+</div>
+<div class="panel section" style="margin-bottom:18px">
+<div class="section-head"><div><h3>Attendance Calendar</h3><p>Monthly attendance history</p></div></div>
+<div class="calendar-head"><button class="btn secondary small" id="prevMonth">← Previous</button><h3 id="calendarMonth">Month</h3><button class="btn secondary small" id="nextMonth">Next →</button></div>
+<div class="calendar" id="attendanceCalendar"></div>
+<div class="legend"><span class="lp">Present</span><span class="la">Absent</span></div>
+</div>
+<div class="panel section">
+<div class="section-head"><div><h3>Daily Attendance</h3><p>Mark attendance for selected date</p></div><input type="date" id="attendanceDate"></div>
+<div class="table-wrap"><table><thead><tr><th>STUDENT</th><th>STUDENT ID</th><th>COURSE</th><th>ATTENDANCE</th></tr></thead><tbody id="attendanceTable"></tbody></table></div>
+</div>
+</section>
+
+<section class="page" id="reports">
+<div class="report-grid">
+<div class="panel report-box"><h3>Total Enrolments</h3><div class="report-number" id="reportStudents">0</div><p>Registered students</p></div>
+<div class="panel report-box"><h3>Available Courses</h3><div class="report-number" id="reportCourses">0</div><p>Courses listed</p></div>
+<div class="panel report-box"><h3>Active Students</h3><div class="report-number" id="reportActive">0</div><p>Active student records</p></div>
+<div class="panel report-box"><h3>Attendance Percentage</h3><div class="report-number" id="reportAttendance">0%</div><p>Selected date's attendance</p></div>
+</div>
+<div class="panel section" style="margin-top:18px">
+<div class="section-head"><div><h3>Course Enrolment Analytics</h3><p>Student count by course</p></div></div>
+<div id="reportCourseAnalytics"></div>
+</div>
+<div class="panel section" style="margin-top:18px">
+<div class="section-head"><div><h3>Data Export</h3><p>Download your current records</p></div><button class="btn" id="exportBtn">Export JSON</button></div>
+<p style="font-size:11px;color:var(--muted)">Export student, course, attendance and notification records into a JSON backup file.</p>
+</div>
+</section>
+
+<section class="page" id="notifications">
+<div class="panel section">
+<div class="section-head"><div><h3>Notification Center</h3><p>Recent updates and system activities</p></div><button class="btn secondary" id="readAllBtn">Mark All Read</button></div>
+<div id="notificationList"></div>
+</div>
+</section>
+
+<section class="page" id="settings">
+<div class="panel section">
+<div class="section-head"><div><h3>Application Settings</h3><p>Manage your workspace preferences</p></div></div>
+<div class="settings-row"><div><strong>Dark Mode</strong><small>Switch application appearance</small></div><button class="toggle" id="darkToggle"></button></div>
+<div class="settings-row"><div><strong>Current User Role</strong><small id="settingsRole">Administrator</small></div><span class="status active">DEMO MODE</span></div>
+<div class="settings-row"><div><strong>Export Data</strong><small>Download records</small></div><button class="btn secondary" id="settingsExport">Export</button></div>
+<div class="settings-row"><div><strong>Reset Demo Data</strong><small>Restore sample records</small></div><button class="btn danger" id="resetBtn">Reset Data</button></div>
+</div>
+</section>
+
+<div class="footer">STUDENT HUB · SMART CAMPUS MANAGEMENT · LIVE API CONNECTED · INTERNSHIP PROJECT</div>
+</main>
+</div>
+
+<div class="modal-backdrop" id="studentModal">
+<div class="modal">
+<h2 id="studentModalTitle">Add New Student</h2>
+<form id="studentForm">
+<input type="hidden" id="editStudentId">
+<div class="form-grid">
+<div class="field"><label for="studentName">Full Name</label><input id="studentName" required minlength="2" maxlength="100" autocomplete="name" placeholder="Enter full name"></div>
+<div class="field"><label for="studentEmail">Email Address</label><input id="studentEmail" type="email" required autocomplete="email" placeholder="name@example.com"></div>
+<div class="field"><label for="studentPhone">Phone Number <span class="optional">Optional</span></label><input id="studentPhone" type="tel" maxlength="20" autocomplete="tel" placeholder="Phone number"></div>
+<div class="field"><label for="studentAge">Age <span class="optional">Optional</span></label><input id="studentAge" type="number" min="1" max="120" placeholder="Age"></div>
+<div class="field field-full"><label for="studentCourse">Course</label><select id="studentCourse" required></select></div>
+<div class="field field-full"><label for="studentAddress">Address <span class="optional">Optional</span></label><textarea id="studentAddress" maxlength="255" placeholder="Student address"></textarea></div>
+</div>
+<div class="form-note">New student records are saved directly to the live Student Hub API.</div>
+<div class="modal-actions"><button type="button" class="btn secondary" onclick="closeModal('studentModal')">Cancel</button><button class="btn">Save Student</button></div>
+</form>
+</div>
+</div>
+
+<div class="modal-backdrop" id="courseModal">
+<div class="modal">
+<h2 id="courseModalTitle">Add Course</h2>
+<form id="courseForm">
+<input type="hidden" id="editCourseId">
+<div class="field"><label>Course Name</label><input id="courseName" required></div>
+<div class="field"><label>Instructor</label><input id="courseInstructor" required></div>
+<div class="field"><label>Duration</label><input id="courseDuration" required placeholder="e.g. 6 Months"></div>
+<div class="modal-actions"><button type="button" class="btn secondary" onclick="closeModal('courseModal')">Cancel</button><button class="btn">Save Course</button></div>
+</form>
+</div>
+</div>
+
+<div class="login-screen" id="loginScreen">
+<div class="login-box">
+<div class="robot">
+<div class="robot-face">
+<i class="eye"></i><i class="eye"></i>
+<span class="robot-mouth"></span>
+<span class="robot-cheek left"></span>
+<span class="robot-cheek right"></span>
+</div>
+</div>
+<h2>Welcome Back</h2>
+<p>Sign in to your Student Hub demo workspace</p>
+<input id="loginName" placeholder="Enter your name" value="Admin User">
+<select id="loginRole"><option value="Admin">Admin</option><option value="Teacher">Teacher</option><option value="Student">Student</option></select>
+<button class="btn" id="loginBtn">Continue to Dashboard</button>
+</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_COURSES=[
+{id:"C101",name:"Full Stack Development",instructor:"Alex Morgan",duration:"6 Months"},
+{id:"C102",name:"Data Science",instructor:"Sarah Wilson",duration:"5 Months"},
+{id:"C103",name:"Artificial Intelligence",instructor:"David Lee",duration:"6 Months"},
+{id:"C104",name:"Python Programming",instructor:"Emma Davis",duration:"3 Months"},
+{id:"C105",name:"Data Analytics",instructor:"James Miller",duration:"4 Months"},
+{id:"C106",name:"Machine Learning",instructor:"Sophia Brown",duration:"5 Months"}
+];
+
+const DEFAULT_STUDENTS=[
+{id:"ST1001",name:"Aarav Sharma",email:"aarav@example.com",course:"C101",status:"Active"},
+{id:"ST1002",name:"Ananya Verma",email:"ananya@example.com",course:"C102",status:"Active"},
+{id:"ST1003",name:"Rohan Patel",email:"rohan@example.com",course:"C103",status:"Active"},
+{id:"ST1004",name:"Priya Singh",email:"priya@example.com",course:"C104",status:"Inactive"},
+{id:"ST1005",name:"Kabir Khan",email:"kabir@example.com",course:"C105",status:"Active"},
+{id:"ST1006",name:"Meera Joshi",email:"meera@example.com",course:"C106",status:"Active"}
+];
+
+function load(key,fallback){
+try{
+const v=localStorage.getItem("sh_"+key);
+return v?JSON.parse(v):JSON.parse(JSON.stringify(fallback));
+}catch(e){
+return JSON.parse(JSON.stringify(fallback));
+}
+}
+
+let students=[];
+const API_BASE_URL="https://student-managment-system-jjo8.onrender.com";
+let apiReady=false;
+let courses=load("courses",DEFAULT_COURSES);
+let attendance=load("attendance",{});
+let activity=load("activity",["Welcome to Student Hub","Dashboard initialized","Sample student records loaded"]);
+let notifications=load("notifications",[]);
+let currentUser=load("user",{name:"Admin User",role:"Admin"});
+let currentPage="dashboard";
+let selectedStudentId=null;
+let calendarDate=new Date();
+
+function save(){
+const data={courses,attendance,activity,notifications,currentUser};
+Object.keys(data).forEach(k=>localStorage.setItem("sh_"+k,JSON.stringify(data[k])));
+}
+
+function escapeHTML(s){
+return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+function courseName(value){return courses.find(c=>c.id===value||c.name===value)?.name||value||"Unassigned"}
+function initials(n){return String(n).split(" ").map(x=>x[0]).slice(0,2).join("").toUpperCase()}
+
+function logActivity(message){
+activity.unshift(message);
+activity=activity.slice(0,12);
+notifications.unshift({id:Date.now()+Math.random(),message,time:new Date().toLocaleString(),read:false});
+notifications=notifications.slice(0,30);
+save();
+updateNotificationCount();
+}
+
+function toast(message){
+const el=document.getElementById("toast");
+el.textContent=message;
+el.classList.add("show");
+clearTimeout(window.toastTimer);
+window.toastTimer=setTimeout(()=>el.classList.remove("show"),2600);
+}
+
+function showPage(page){
+currentPage=page;
+document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+document.getElementById(page).classList.add("active");
+document.querySelectorAll(".nav-btn").forEach(b=>b.classList.toggle("active",b.dataset.page===page));
+
+const names={
+dashboard:["Dashboard Overview","Welcome back! Here's your campus overview."],
+students:["Student Management","Manage and organize student records."],
+studentProfile:["Student Profile","Detailed student information and attendance."],
+courses:["Course Management","Manage academic programs and courses."],
+attendance:["Attendance Management","Track daily and monthly attendance."],
+reports:["Reports & Analytics","View your campus statistics."],
+notifications:["Notification Center","Your latest system updates."],
+settings:["Settings","Manage your application preferences."]
+};
+
+document.getElementById("pageTitle").textContent=names[page][0];
+document.getElementById("pageSubtitle").textContent=names[page][1];
+document.getElementById("sidebar").classList.remove("open");
+renderAll();
+}
+
+document.querySelectorAll(".nav-btn").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.page)));
+document.getElementById("menuBtn").onclick=()=>document.getElementById("sidebar").classList.toggle("open");
+
+function updateNotificationCount(){
+const n=notifications.filter(x=>!x.read).length;
+document.getElementById("topNotificationCount").textContent=n;
+document.getElementById("sideNotificationCount").textContent=n;
+}
+
+// Live FastAPI integration. Student records are always loaded from the Render API.
+function mapApiStudent(record){
+return {id:String(record.id),name:record.name,email:record.email,course:record.course,status:"Active",phone:record.phone||"",age:record.age??null,address:record.address||""};
+}
+async function apiRequest(path,options={}){
+const response=await fetch(`${API_BASE_URL}${path}`,{
+...options,headers:{"Accept":"application/json","Content-Type":"application/json",...(options.headers||{})}
+});
+let payload=null;try{payload=await response.json();}catch(_){payload=null;}
+if(!response.ok){const detail=payload?.detail;throw new Error(typeof detail==="string"?detail:Array.isArray(detail)?detail.map(x=>x.msg||"Invalid input").join(", "):`API request failed (${response.status})`);}
+return payload;
+}
+async function loadStudentsFromAPI(){
+try{
+const records=await apiRequest("/students?skip=0&limit=500");
+students=Array.isArray(records)?records.map(mapApiStudent):[];
+apiReady=true;
+const indicator=document.getElementById("apiIndicator");
+const indicatorText=document.getElementById("apiIndicatorText");
+if(indicator)indicator.classList.add("connected");
+if(indicatorText)indicatorText.textContent="API Connected";
+return true;
+}catch(error){
+apiReady=false;students=[];
+const indicator=document.getElementById("apiIndicator");
+const indicatorText=document.getElementById("apiIndicatorText");
+if(indicator)indicator.classList.add("disconnected");
+if(indicatorText)indicatorText.textContent="API Offline";
+console.error("Student API connection failed:",error);
+toast("Backend connection failed. Refresh or check Render service.");
+return false;
+}
+}
+
+function renderAll(){
+renderDashboard();
+renderStudents();
+renderCourses();
+renderAttendance();
+renderReports();
+renderSettings();
+renderNotifications();
+document.getElementById("profileName").textContent=currentUser.name;
+document.getElementById("profileRole").textContent=currentUser.role==="Admin"?"Administrator":currentUser.role;
+updateNotificationCount();
+}
+
+function renderDashboard(){
+const active=students.filter(s=>s.status==="Active").length;
+const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+const rec=attendance[date]||{};
+const present=students.filter(s=>rec[s.id]==="Present").length;
+
+document.getElementById("totalStudents").textContent=students.length;
+document.getElementById("totalCourses").textContent=courses.length;
+document.getElementById("attendanceRate").textContent=(students.length?Math.round(present/students.length*100):0)+"%";
+document.getElementById("activeStudents").textContent=active;
+
+const vals=[35,48,42,65,58,85];
+document.getElementById("dashboardChart").innerHTML=vals.map((v,i)=>`<div class="chart-col"><div class="chart-bar" style="height:${v*1.7}px"></div><span>${["Jul","Aug","Sep","Oct","Nov","Dec"][i]}</span></div>`).join("");
+
+document.getElementById("activityList").innerHTML=activity.slice(0,5).map(a=>`<div class="activity"><span class="activity-dot"></span><div><strong>${escapeHTML(a)}</strong><small>Recent system activity</small></div></div>`).join("")||'<div class="empty">No activity yet</div>';
+
+document.getElementById("recentStudents").innerHTML=students.slice(0,5).map(s=>`<tr><td><div class="student-cell"><div class="mini-avatar">${initials(s.name)}</div><strong>${escapeHTML(s.name)}</strong></div></td><td>${escapeHTML(courseName(s.course))}</td><td>${escapeHTML(s.email)}</td><td><span class="status ${s.status.toLowerCase()}">${s.status}</span></td><td><button class="btn secondary small" onclick="openStudentProfile('${s.id}')">View</button></td></tr>`).join("")||'<tr><td colspan="5" class="empty">No students found</td></tr>';
+
+renderCourseAnalytics("courseAnalytics");
+}
+
+function renderCourseAnalytics(target){
+const el=document.getElementById(target);
+if(!courses.length){
+el.innerHTML='<div class="empty">No courses available</div>';
+return;
+}
+el.innerHTML=courses.map(c=>{
+const n=students.filter(s=>courseName(s.course)===c.name).length;
+const pct=students.length?Math.round(n/students.length*100):0;
+return `<div style="margin:14px 0"><div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:7px"><strong>${escapeHTML(c.name)}</strong><span>${n} students (${pct}%)</span></div><div class="progress"><span style="width:${pct}%"></span></div></div>`;
+}).join("");
+}
+
+function renderStudents(){
+const q=document.getElementById("studentSearch").value.toLowerCase();
+const f=document.getElementById("studentFilter").value;
+const list=students.filter(s=>(f==="all"||s.status===f)&&[s.name,s.email,s.id].some(x=>x.toLowerCase().includes(q)));
+
+document.getElementById("studentTable").innerHTML=list.map(s=>`<tr>
+<td><div class="student-cell"><div class="mini-avatar">${initials(s.name)}</div><strong>${escapeHTML(s.name)}</strong></div></td>
+<td>${escapeHTML(s.id)}</td><td>${escapeHTML(courseName(s.course))}</td><td>${escapeHTML(s.email)}</td>
+<td><span class="status ${s.status.toLowerCase()}">${s.status}</span></td>
+<td><div class="actions"><button class="btn secondary small" onclick="openStudentProfile('${s.id}')">View</button><button class="btn secondary small" onclick="editStudent('${s.id}')">Edit</button><button class="btn danger small" onclick="deleteStudent('${s.id}')">Delete</button></div></td>
+</tr>`).join("")||'<tr><td colspan="6" class="empty">No matching students</td></tr>';
+}
+
+function renderCourses(){
+document.getElementById("courseGrid").innerHTML=courses.map(c=>{
+const count=students.filter(s=>courseName(s.course)===c.name).length;
+return `<div class="panel course-card"><div class="course-symbol">▤</div><h3>${escapeHTML(c.name)}</h3><p>Instructor: ${escapeHTML(c.instructor)}</p><div class="course-meta"><span>${escapeHTML(c.duration)}</span><span>${count} Students</span></div><div class="progress"><span style="width:${Math.min(100,count*12+20)}%"></span></div><div style="display:flex;gap:6px;margin-top:15px"><button class="btn secondary small" onclick="editCourse('${c.id}')">Edit</button><button class="btn danger small" onclick="deleteCourse('${c.id}')">Delete</button></div></div>`;
+}).join("")||'<div class="empty">No courses available</div>';
+}
+
+function renderAttendance(){
+const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+const records=attendance[date]||{};
+const present=students.filter(s=>records[s.id]==="Present").length;
+const absent=students.filter(s=>records[s.id]==="Absent").length;
+
+document.getElementById("attTotal").textContent=students.length;
+document.getElementById("attPresent").textContent=present;
+document.getElementById("attAbsent").textContent=absent;
+
+document.getElementById("attendanceTable").innerHTML=students.map(s=>`<tr><td><strong>${escapeHTML(s.name)}</strong></td><td>${escapeHTML(s.id)}</td><td>${escapeHTML(courseName(s.course))}</td><td><select onchange="markAttendance('${s.id}',this.value)" style="padding:7px;border-radius:8px;border:1px solid #dce3f0"><option value="">Not marked</option><option ${records[s.id]==="Present"?"selected":""}>Present</option><option ${records[s.id]==="Absent"?"selected":""}>Absent</option></select></td></tr>`).join("")||'<tr><td colspan="4" class="empty">No students available</td></tr>';
+
+renderCalendar();
+}
+
+function renderCalendar(){
+const year=calendarDate.getFullYear(),month=calendarDate.getMonth();
+document.getElementById("calendarMonth").textContent=calendarDate.toLocaleString("en",{month:"long",year:"numeric"});
+const first=new Date(year,month,1).getDay();
+const days=new Date(year,month+1,0).getDate();
+const today=new Date().toISOString().slice(0,10);
+
+let html=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d=>`<div class="calendar-day heading">${d}</div>`).join("");
+
+for(let i=0;i<first;i++)html+='<div class="calendar-day" style="background:transparent"></div>';
+
+for(let d=1;d<=days;d++){
+const key=`${year}-${String(month+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+const rec=attendance[key]||{};
+const total=Object.keys(rec).length;
+const p=Object.values(rec).filter(v=>v==="Present").length;
+const a=Object.values(rec).filter(v=>v==="Absent").length;
+const cls=total&&p>=a?"present":total?"absent":"";
+html+=`<div class="calendar-day ${cls} ${key===today?"today":""}" title="${p} present, ${a} absent">${d}${total?`<small>${p}/${total}</small>`:""}</div>`;
+}
+document.getElementById("attendanceCalendar").innerHTML=html;
+}
+
+document.getElementById("prevMonth").onclick=()=>{calendarDate.setMonth(calendarDate.getMonth()-1);renderCalendar()};
+document.getElementById("nextMonth").onclick=()=>{calendarDate.setMonth(calendarDate.getMonth()+1);renderCalendar()};
+
+function renderReports(){
+const active=students.filter(s=>s.status==="Active").length;
+const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+const rec=attendance[date]||{};
+const p=students.filter(s=>rec[s.id]==="Present").length;
+
+document.getElementById("reportStudents").textContent=students.length;
+document.getElementById("reportCourses").textContent=courses.length;
+document.getElementById("reportActive").textContent=active;
+document.getElementById("reportAttendance").textContent=(students.length?Math.round(p/students.length*100):0)+"%";
+renderCourseAnalytics("reportCourseAnalytics");
+}
+
+function renderSettings(){
+document.getElementById("settingsRole").textContent=currentUser.role==="Admin"?"Administrator":currentUser.role;
+document.getElementById("darkToggle").classList.toggle("on",document.body.classList.contains("dark"));
+}
+
+function renderNotifications(){
+document.getElementById("notificationList").innerHTML=notifications.map(n=>`<div class="notification-item ${n.read?"read":""}"><span class="notification-mark"></span><div><strong>${escapeHTML(n.message)}</strong><small>${escapeHTML(n.time)}</small></div><button class="btn secondary small" onclick="markRead(${n.id})">${n.read?"Read":"Mark read"}</button></div>`).join("")||'<div class="empty">No notifications yet. Updates will appear here.</div>';
+updateNotificationCount();
+}
+
+function markRead(id){
+const n=notifications.find(x=>x.id===id);
+if(n)n.read=true;
+save();
+renderNotifications();
+}
+
+document.getElementById("readAllBtn").onclick=()=>{
+notifications.forEach(n=>n.read=true);
+save();
+renderNotifications();
+toast("All notifications marked read");
+};
+
+document.getElementById("notificationBtn").onclick=()=>showPage("notifications");
+
+function refreshCourseOptions(selected){
+document.getElementById("studentCourse").innerHTML=courses.map(c=>`<option value="${escapeHTML(c.name)}" ${selected===c.name||selected===c.id?"selected":""}>${escapeHTML(c.name)}</option>`).join("");
+}
+
+function openModal(id){document.getElementById(id).classList.add("show")}
+function closeModal(id){document.getElementById(id).classList.remove("show")}
+
+document.querySelectorAll(".modal-backdrop").forEach(m=>m.addEventListener("click",e=>{
+if(e.target===m)m.classList.remove("show");
+}));
+
+function openAddStudent(){
+document.getElementById("studentForm").reset();
+document.getElementById("editStudentId").value="";
+document.getElementById("studentModalTitle").textContent="Add New Student";
+refreshCourseOptions();
+openModal("studentModal");
+}
+
+document.getElementById("addStudentBtn").onclick=openAddStudent;
+
+function editStudent(id){
+const s=students.find(x=>x.id===id);
+if(!s)return;
+
+document.getElementById("editStudentId").value=id;
+document.getElementById("studentName").value=s.name;
+document.getElementById("studentEmail").value=s.email;
+document.getElementById("studentPhone").value=s.phone||"";
+document.getElementById("studentAge").value=s.age??"";
+document.getElementById("studentAddress").value=s.address||"";
+
+refreshCourseOptions(s.course);
+document.getElementById("studentModalTitle").textContent="Edit Student";
+openModal("studentModal");
+}
+
+document.getElementById("studentForm").onsubmit=async e=>{
+e.preventDefault();
+const id=document.getElementById("editStudentId").value;
+const courseSelect=document.getElementById("studentCourse");
+const data={
+name:document.getElementById("studentName").value.trim(),
+email:document.getElementById("studentEmail").value.trim(),
+phone:document.getElementById("studentPhone").value.trim()||null,
+age:document.getElementById("studentAge").value?Number(document.getElementById("studentAge").value):null,
+course:courseSelect.value,
+address:document.getElementById("studentAddress").value.trim()||null
+};
+if(!data.name||!data.email||!data.course)return toast("Complete all fields");
+try{
+const saved= id ? await apiRequest(`/students/${encodeURIComponent(id)}`,{method:"PUT",body:JSON.stringify(data)}) : await apiRequest("/students",{method:"POST",body:JSON.stringify(data)});
+const mapped=mapApiStudent(saved);
+if(id){const index=students.findIndex(s=>String(s.id)===String(id));if(index>=0)students[index]={...mapped,status:students[index].status||"Active"};logActivity("Student record updated: "+data.name);}
+else{students.unshift(mapped);logActivity("New student added: "+data.name);}
+closeModal("studentModal");renderAll();toast(id?"Student updated successfully":"Student added successfully");
+}catch(error){toast(error.message||"Unable to save student");}
+};
+
+async function deleteStudent(id){
+const s=students.find(x=>String(x.id)===String(id));
+if(!s||!confirm("Delete "+s.name+"?"))return;
+try{
+await apiRequest(`/students/${encodeURIComponent(id)}`,{method:"DELETE"});
+students=students.filter(x=>String(x.id)!==String(id));
+Object.values(attendance).forEach(day=>delete day[id]);
+logActivity("Student removed: "+s.name);renderAll();toast("Student deleted successfully");
+}catch(error){toast(error.message||"Unable to delete student");}
+}
+
+function openStudentProfile(id){
+const s=students.find(x=>x.id===id);
+if(!s)return;
+
+selectedStudentId=id;
+document.getElementById("profileBig").innerHTML=`
+<div class="robot">
+<div class="robot-face">
+<i class="eye"></i><i class="eye"></i>
+<span class="robot-mouth"></span>
+</div>
+</div>`;
+
+document.getElementById("detailName").textContent=s.name;
+document.getElementById("detailId").textContent=s.id;
+document.getElementById("detailId2").textContent=s.id;
+document.getElementById("detailEmail").textContent=s.email;
+document.getElementById("detailCourse").textContent=courseName(s.course);
+document.getElementById("detailStatus").textContent=s.status+" Student";
+document.getElementById("detailStatus2").textContent=s.status;
+
+let present=0,absent=0;
+Object.values(attendance).forEach(day=>{
+if(day[id]==="Present")present++;
+if(day[id]==="Absent")absent++;
+});
+
+document.getElementById("profilePresent").textContent=present;
+document.getElementById("profileAbsent").textContent=absent;
+document.getElementById("profileRate").textContent=(present+absent?Math.round(present/(present+absent)*100):0)+"%";
+
+showPage("studentProfile");
+}
+
+document.getElementById("profileEditBtn").onclick=()=>{
+if(selectedStudentId){
+showPage("students");
+editStudent(selectedStudentId);
+}
+};
+
+document.getElementById("studentSearch").oninput=renderStudents;
+document.getElementById("studentFilter").onchange=renderStudents;
+
+document.getElementById("addCourseBtn").onclick=()=>{
+document.getElementById("courseForm").reset();
+document.getElementById("editCourseId").value="";
+document.getElementById("courseModalTitle").textContent="Add Course";
+openModal("courseModal");
+};
+
+function editCourse(id){
+const c=courses.find(x=>x.id===id);
+if(!c)return;
+
+document.getElementById("editCourseId").value=id;
+document.getElementById("courseName").value=c.name;
+document.getElementById("courseInstructor").value=c.instructor;
+document.getElementById("courseDuration").value=c.duration;
+document.getElementById("courseModalTitle").textContent="Edit Course";
+openModal("courseModal");
+}
+
+document.getElementById("courseForm").onsubmit=e=>{
+e.preventDefault();
+
+const id=document.getElementById("editCourseId").value;
+const data={
+name:document.getElementById("courseName").value.trim(),
+instructor:document.getElementById("courseInstructor").value.trim(),
+duration:document.getElementById("courseDuration").value.trim()
+};
+
+if(!data.name||!data.instructor||!data.duration)return toast("Complete all fields");
+
+if(id){
+Object.assign(courses.find(c=>c.id===id),data);
+logActivity("Course updated: "+data.name);
+}else{
+data.id="C"+Date.now().toString().slice(-6);
+courses.push(data);
+logActivity("New course added: "+data.name);
+}
+
+save();
+closeModal("courseModal");
+renderAll();
+toast(id?"Course updated":"Course added");
+};
+
+function deleteCourse(id){
+const c=courses.find(x=>x.id===id);
+if(!c)return;
+
+if(students.some(s=>courseName(s.course)===c.name))return toast("Reassign students before deleting this course");
+if(!confirm("Delete "+c.name+"?"))return;
+
+courses=courses.filter(x=>x.id!==id);
+logActivity("Course deleted: "+c.name);
+save();
+renderAll();
+toast("Course deleted");
+}
+
+function markAttendance(id,value){
+const date=document.getElementById("attendanceDate").value||new Date().toISOString().slice(0,10);
+attendance[date]=attendance[date]||{};
+if(value)attendance[date][id]=value;
+else delete attendance[date][id];
+
+save();
+renderAll();
+toast("Attendance updated");
+}
+
+document.getElementById("attendanceDate").value=new Date().toISOString().slice(0,10);
+document.getElementById("attendanceDate").onchange=renderAll;
+
+function exportData(){
+const data={exportedAt:new Date().toISOString(),students,courses,attendance,notifications};
+const blob=new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+const url=URL.createObjectURL(blob);
+const a=document.createElement("a");
+a.href=url;
+a.download="student-hub-data.json";
+a.click();
+URL.revokeObjectURL(url);
+toast("Data export started");
+}
+
+document.getElementById("exportBtn").onclick=exportData;
+document.getElementById("settingsExport").onclick=exportData;
+
+document.getElementById("resetBtn").onclick=()=>{
+if(!confirm("Reset all demo records to original sample data?"))return;
+
+courses=JSON.parse(JSON.stringify(DEFAULT_COURSES));
+attendance={};
+activity=["Demo data restored","Welcome to Student Hub"];
+notifications=[];
+
+save();
+renderAll();
+toast("Local demo settings restored; live students were kept");
+};
+
+function setTheme(dark){
+document.body.classList.toggle("dark",dark);
+localStorage.setItem("sh_dark",dark?"1":"0");
+renderSettings();
+}
+
+document.getElementById("themeBtn").onclick=()=>setTheme(!document.body.classList.contains("dark"));
+document.getElementById("darkToggle").onclick=()=>setTheme(!document.body.classList.contains("dark"));
+document.getElementById("logoutBtn").onclick=()=>document.getElementById("loginScreen").classList.add("show");
+
+document.getElementById("loginBtn").onclick=()=>{
+const name=document.getElementById("loginName").value.trim();
+if(!name)return toast("Enter your name");
+
+currentUser={name,role:document.getElementById("loginRole").value};
+save();
+document.getElementById("loginScreen").classList.remove("show");
+renderAll();
+toast("Welcome "+name);
+};
+
+if(localStorage.getItem("sh_dark")==="1")document.body.classList.add("dark");
+renderAll();
+loadStudentsFromAPI().then(()=>renderAll());
+
+/* THREE.JS CAMPUS SCENE */
+import("three").then(THREE=>{
+const container=document.getElementById("campus");
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x9bc9ee);
+scene.fog=new THREE.Fog(0x9bc9ee,32,90);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,150);
+camera.position.set(0,9,25);camera.lookAt(0,3,0);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+renderer.setSize(innerWidth,innerHeight);
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.domElement.style.position="absolute";
+renderer.domElement.style.inset="0";
+renderer.domElement.style.width="100%";
+renderer.domElement.style.height="100%";
+renderer.domElement.style.display="block";
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xdff1ff,0x657d61,2));
+const sun=new THREE.DirectionalLight(0xfff3d5,2.5);
+sun.position.set(-12,20,12);sun.castShadow=true;scene.add(sun);
+const mat=(color,roughness=.85)=>new THREE.MeshStandardMaterial({color,roughness});
+const green=mat(0x57976c),leaf=mat(0x3d895b);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(120,120),mat(0x83ad7b));
+ground.rotation.x=-Math.PI/2;ground.position.y=-.1;ground.receiveShadow=true;scene.add(ground);
+
+const road=new THREE.Mesh(new THREE.PlaneGeometry(9,65),mat(0x626c78));
+road.rotation.x=-Math.PI/2;road.position.set(0,.01,0);scene.add(road);
+const path=new THREE.Mesh(new THREE.PlaneGeometry(5,45),mat(0xc8c6b5));
+path.rotation.x=-Math.PI/2;path.position.set(0,.03,-14);scene.add(path);
+for(let z=-30;z<30;z+=4){
+const line=new THREE.Mesh(new THREE.BoxGeometry(.13,.025,1.7),mat(0xe9e7d8));
+line.position.set(0,.06,z);scene.add(line);
+}
+
+const building=new THREE.Mesh(new THREE.BoxGeometry(15,8,5),mat(0xe7e4d8));
+building.position.set(0,4,-13);building.castShadow=true;building.receiveShadow=true;scene.add(building);
+const roof=new THREE.Mesh(new THREE.BoxGeometry(15.7,.45,5.7),mat(0x455a70));
+roof.position.set(0,8.2,-13);scene.add(roof);
+const windowMat=new THREE.MeshStandardMaterial({color:0x7ec6e9,metalness:.3,roughness:.25});
+for(let x=-6;x<=6;x+=2){
+for(let y=2;y<=6;y+=2){
+const frame=new THREE.Mesh(new THREE.BoxGeometry(1.28,1.18,.07),mat(0xffffff));
+frame.position.set(x,y,-10.5);scene.add(frame);
+const win=new THREE.Mesh(new THREE.BoxGeometry(1.15,1.05,.08),windowMat);
+win.position.set(x,y,-10.39);scene.add(win);
+}}
+const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.8,.15),mat(0x75533e));
+door.position.set(0,1.4,-10.35);scene.add(door);
+const sign=new THREE.Mesh(new THREE.BoxGeometry(5,.7,.15),mat(0x244f86));
+sign.position.set(0,7,-10.38);scene.add(sign);
+
+function tree(x,z,scale=1){
+const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.16*scale,.24*scale,2.1*scale,7),mat(0x79543a));
+trunk.position.set(x,1.05*scale,z);trunk.castShadow=true;scene.add(trunk);
+for(let i=0;i<3;i++){
+const crown=new THREE.Mesh(new THREE.SphereGeometry((1.05-i*.1)*scale,10,8),i===1?leaf:green);
+crown.position.set(x+(i-1)*.15*scale,2.3*scale+i*.43*scale,z);
+crown.castShadow=true;scene.add(crown);
+}}
+for(let z=-28;z<25;z+=7){tree(-8.5,z,1.05);tree(8.5,z,1.05)}
+tree(-12,-18,1.3);tree(12,-22,1.3);tree(-12,12,1.25);tree(12,13,1.25);
+
+function bench(x,z){
+const wood=mat(0x98633c),metal=mat(0x45505c);
+const seat=new THREE.Mesh(new THREE.BoxGeometry(2,.15,.55),wood);
+seat.position.set(x,.8,z);scene.add(seat);
+const back=new THREE.Mesh(new THREE.BoxGeometry(2,.7,.12),wood);
+back.position.set(x,1.2,z-.22);scene.add(back);
+[-.8,.8].forEach(dx=>{
+const leg=new THREE.Mesh(new THREE.BoxGeometry(.12,.8,.12),metal);
+leg.position.set(x+dx,.4,z);scene.add(leg);
+});
+}
+bench(-5,-2);bench(5,-2);bench(-5,9);bench(5,9);
+
+const walkers=[];
+const clothes=[0x496bd5,0xe56f59,0x36a78a,0x9a68c8,0xd5a43d,0x4286a5];
+function student(index){
+const group=new THREE.Group();
+const shirt=mat(clothes[index%clothes.length]),skin=mat(0xe4b18a),pants=mat(0x303c59);
+const torso=new THREE.Mesh(new THREE.CapsuleGeometry(.25,.6,4,8),shirt);
+torso.position.y=1.25;group.add(torso);
+const head=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),skin);
+head.position.y=1.85;group.add(head);
+const hair=new THREE.Mesh(new THREE.SphereGeometry(.225,12,8),mat(0x382b26));
+hair.scale.set(1,.55,1);hair.position.set(0,2,.01);group.add(hair);
+const legs=[];
+for(let side of [-1,1]){
+const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.09,.55,3,6),pants);
+leg.position.set(side*.14,.55,0);group.add(leg);legs.push(leg);
+const arm=new THREE.Mesh(new THREE.CapsuleGeometry(.075,.42,3,6),skin);
+arm.position.set(side*.33,1.25,0);group.add(arm);
+}
+group.scale.set(.9,.9,.9);
+group.position.set((index%3-1)*2.3,0,5+index*2.1);
+scene.add(group);walkers.push({group,legs,index,offset:index*1.7});
+}
+for(let i=0;i<6;i++)student(i);
+
+const clouds=[];
+for(let i=0;i<8;i++){
+const cloud=new THREE.Group();
+for(let j=0;j<4;j++){
+const puff=new THREE.Mesh(new THREE.SphereGeometry(.8+Math.random()*.35,9,7),new THREE.MeshBasicMaterial({color:0xffffff}));
+puff.position.set(j*.8,.2+(j%2)*.3,0);cloud.add(puff);
+}
+cloud.position.set(-18+i*8,13+(i%3),-27-i%3*2);
+scene.add(cloud);clouds.push(cloud);
+}
+const birds=[];
+for(let i=0;i<5;i++){
+const group=new THREE.Group(),wingMat=new THREE.MeshBasicMaterial({color:0x34485a});
+const l=new THREE.Mesh(new THREE.BoxGeometry(.55,.04,.12),wingMat);
+l.position.x=-.25;l.rotation.z=.25;group.add(l);
+const r=new THREE.Mesh(new THREE.BoxGeometry(.55,.04,.12),wingMat);
+r.position.x=.25;r.rotation.z=-.25;group.add(r);
+group.position.set(-12+i*5,10+i%2,-8-i*3);
+scene.add(group);birds.push(group);
+}
+const particleGeometry=new THREE.BufferGeometry(),particlePositions=[];
+for(let i=0;i<100;i++)particlePositions.push((Math.random()-.5)*45,Math.random()*14,(Math.random()-.5)*45);
+particleGeometry.setAttribute("position",new THREE.Float32BufferAttribute(particlePositions,3));
+const particles=new THREE.Points(particleGeometry,new THREE.PointsMaterial({color:0xffffff,size:.09,transparent:true,opacity:.65}));
+scene.add(particles);
+
+const clock=new THREE.Clock();
+function animate(){
+requestAnimationFrame(animate);
+const t=clock.getElapsedTime();
+walkers.forEach(w=>{
+w.group.position.z-=.008;
+if(w.group.position.z<-20)w.group.position.z=18;
+w.legs.forEach((leg,i)=>leg.rotation.x=Math.sin(t*4+w.offset+i*Math.PI)*.55);
+});
+clouds.forEach((c,i)=>{c.position.x+=.003+(i%3)*.001;if(c.position.x>22)c.position.x=-22});
+birds.forEach((b,i)=>{b.position.x+=.018;b.position.y=Math.sin(t*2+i)*.15;b.rotation.z=Math.sin(t*5+i)*.12;if(b.position.x>19)b.position.x=-19});
+camera.position.x=Math.sin(t*.12)*.7;
+camera.position.y=9+Math.sin(t*.2)*.15;
+camera.lookAt(0,3,0);
+renderer.render(scene,camera);
+}
+animate();
+addEventListener("resize",()=>{
+camera.aspect=innerWidth/innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
+});
+}).catch(error=>console.error("Campus 3D scene failed:",error));
+</script>
+</body>
+</html>
